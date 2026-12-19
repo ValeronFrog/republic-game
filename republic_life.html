@@ -37,9 +37,9 @@ function groupActive(){const h=Math.floor(gameMinutes/60)%24;return h>=6&&h<18?'
 function send(p,toWork){const path=routeFor(p,toWork);if(!path.length){p.state='home';return false}p.path=path;p.pathIndex=0;p.state=toWork?'toWork':'toHome';return true}
 function updatePeople(minutes){const h=Math.floor(gameMinutes/60)%24,active=groupActive();
  for(const p of people){if(!p.group)continue;
-  if(p.state==='home'&&p.group===active){const shiftStart=p.group==='A'?6:18;if(h===shiftStart&&Math.floor(gameMinutes%60)<minutes+1)send(p,true)}
-  if(p.state==='working'&&p.group!==active){p.cash+=2;p.state='toHome';send(p,false)}
-  if(p.state==='toWork'||p.state==='toHome'){p.workMinutes+=minutes;const stepMinutes=5;const steps=Math.max(1,Math.floor(p.workMinutes/stepMinutes));if(steps>0){p.pathIndex=Math.min(p.path.length-1,p.pathIndex+steps);p.workMinutes-=steps*stepMinutes}
+  if(p.state==='home'&&p.group===active){send(p,true)}
+  
+  if(p.state==='toWork'||p.state==='toHome'){p.workMinutes+=minutes;const stepMinutes=5;const steps=Math.floor(p.workMinutes/stepMinutes);if(steps>0){p.pathIndex=Math.min(p.path.length-1,p.pathIndex+steps);p.workMinutes-=steps*stepMinutes}
     if(p.pathIndex>=p.path.length-1){if(p.state==='toWork'){p.state='working';p.workMinutes=0;p.shiftStarted=true}else{p.state='home';p.workMinutes=0;p.shiftStarted=false;p.x=house.x;p.y=house.y}}
   }else if(p.state==='working'){p.workMinutes+=minutes;if(p.workMinutes>=720){p.cash+=2;p.state='toHome';p.workMinutes=0;send(p,false)}}
  }
