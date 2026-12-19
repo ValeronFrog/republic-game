@@ -119,15 +119,10 @@ function startShopping(p){
 }
 function eatAndHunger(minutes){
  for(const p of people){
-  p.hungerClock=(p.hungerClock||0)+minutes;
-  while(p.hungerClock>=720){p.hungerClock-=720;p.shoppingPending=true}
-  const group=p.depotId?p.depotGroup:p.factoryId?p.factoryGroup:p.group;
-  if(p.shoppingPending&&p.state==='home'&&(!group||group!==groupActive())){
-   if(p.cash>=1&&startShopping(p)){p.shoppingPending=false}
-   else{p.hunger=Math.min(100,p.hunger+25);p.shoppingPending=false}
-  }
+  p.hunger=0;
+  p.hungerClock=0;
+  p.shoppingPending=false;
  }
- people=people.filter(p=>p.hunger<100);assignJobs()
 }
 function tick(realSeconds){saveClock+=realSeconds;if(saveClock>=5){saveClock=0;saveGame()}const oldHour=Math.floor(gameMinutes/60);const minutes=realSeconds*12;gameMinutes+=minutes;if(gameMinutes>=1440){const years=Math.floor(gameMinutes/1440);day+=years;gameMinutes%=1440;agePopulation(years)}
  for(const h of houses){if(residentsOf(h).length>=10){h.spawnTimer=0;continue}h.spawnTimer=(h.spawnTimer||0)+realSeconds;while(h.spawnTimer>=30&&residentsOf(h).length<10){h.spawnTimer-=30;addPerson(h)}}
