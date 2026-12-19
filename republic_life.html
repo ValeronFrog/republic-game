@@ -30,18 +30,19 @@ let people=[],nextId=1,elapsed=0,gameMinutes=360,day=1,paused=false,speed=1,last
 const first=['Александр','Мария','Дмитрий','Анна','Сергей','Елена','Иван','Ольга','Никита','Татьяна'],lastNames=['Иванов','Петрова','Соколов','Кузнецова','Смирнов','Попова','Васильев','Морозова','Новиков','Фёдорова'];
 function resize(){const r=canvas.getBoundingClientRect();canvas.width=Math.floor(r.width*devicePixelRatio);canvas.height=Math.floor(r.height*devicePixelRatio);ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);draw()}window.addEventListener('resize',resize);
 function timeText(){return String(Math.floor(gameMinutes/60)%24).padStart(2,'0')+':'+String(Math.floor(gameMinutes%60)).padStart(2,'0')}
-function addPerson(){if(people.length>=10)return;const i=people.length;const female=i%2===1;const firstName=first[i];const surname=lastNames[i];people.push({id:nextId++,name:firstName+' '+surname,gender:female?'Женский':'Мужской',age:18+Math.floor(Math.random()*35),cash:0,group:i<2?'A':i<4?'B':null,job:i<4?'Магазин №1':'Безработный',state:'home',x:house.x,y:house.y,path:[],pathIndex:0,workMinutes:0,shiftStarted:false});updateStats();draw();el('status').textContent=people.length<4?'В доме появился новый житель.':'В доме появился новый житель. Первые четыре жителя закреплены за магазином.'}
+function addPerson(){if(people.length>=10)return;const i=people.length;const female=i%2===1;const firstName=first[i];const surname=lastNames[i];people.push({id:nextId++,name:firstName+' '+surname,gender:female?'Женский':'Мужской',age:18+Math.floor(Math.random()*35),cash:0,group:i<2?'A':i<4?'B':null,job:i<4?'Магазин №1':'Безработный',state:'home',x:house.x,y:house.y,path:[],pathIndex:0,workMinutes:0,shiftStarted:false,shiftEndAt:null});updateStats();draw();el('status').textContent=people.length<4?'В доме появился новый житель.':'В доме появился новый житель. Первые четыре жителя закреплены за магазином.'}
 function roadPath(start,end){const q=[{x:start.x,y:start.y,path:[]}],seen=new Set();while(q.length){const p=q.shift(),k=p.x+','+p.y;if(seen.has(k))continue;seen.add(k);if(p.x===end.x&&p.y===end.y)return p.path;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const x=p.x+dx,y=p.y+dy;if(x>=0&&y>=0&&x<cols&&y<rows&&(grid[y][x]==='road'||(x===end.x&&y===end.y)))q.push({x,y,path:[...p.path,{x,y}]})}}return []}
 function routeFor(p,toWork){const start=toWork?house:shop,end=toWork?shop:house;const path=roadPath(start,end);return path}
 function groupActive(){const h=Math.floor(gameMinutes/60)%24;return h>=6&&h<18?'A':'B'}
+function absoluteGameMinutes(){return (day-1)*1440+gameMinutes}
+function shiftEndFor(p){const base=(day-1)*1440;let end=base+(p.group==='A'?1080:1800);if(end<=absoluteGameMinutes())end+=1440;return end}
 function send(p,toWork){const path=routeFor(p,toWork);if(!path.length){p.state='home';return false}p.path=path;p.pathIndex=0;p.state=toWork?'toWork':'toHome';return true}
-function updatePeople(minutes){const h=Math.floor(gameMinutes/60)%24,active=groupActive();
+function updatePeople(minutes){const active=groupActive();
  for(const p of people){if(!p.group)continue;
   if(p.state==='home'&&p.group===active){send(p,true)}
-  
   if(p.state==='toWork'||p.state==='toHome'){p.workMinutes+=minutes;const stepMinutes=5;const steps=Math.floor(p.workMinutes/stepMinutes);if(steps>0){p.pathIndex=Math.min(p.path.length-1,p.pathIndex+steps);p.workMinutes-=steps*stepMinutes}
-    if(p.pathIndex>=p.path.length-1){if(p.state==='toWork'){p.state='working';p.workMinutes=0;p.shiftStarted=true}else{p.state='home';p.workMinutes=0;p.shiftStarted=false;p.x=house.x;p.y=house.y}}
-  }else if(p.state==='working'){p.workMinutes+=minutes;if(p.workMinutes>=720){p.cash+=2;p.state='toHome';p.workMinutes=0;send(p,false)}}
+    if(p.pathIndex>=p.path.length-1){if(p.state==='toWork'){if(p.group===groupActive()){p.state='working';p.workMinutes=0;p.shiftEndAt=shiftEndFor(p);p.shiftStarted=true}else{send(p,false)}}else{p.state='home';p.workMinutes=0;p.shiftStarted=false;p.shiftEndAt=null;p.x=house.x;p.y=house.y}}
+  }else if(p.state==='working'&&absoluteGameMinutes()>=p.shiftEndAt){p.cash+=2;p.state='toHome';p.workMinutes=0;p.shiftStarted=false;send(p,false)}
  }
 }
 function tick(realSeconds){const oldHour=Math.floor(gameMinutes/60);const minutes=realSeconds*12;gameMinutes+=minutes;if(gameMinutes>=1440){day+=Math.floor(gameMinutes/1440);gameMinutes%=1440}
