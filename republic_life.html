@@ -44,7 +44,7 @@ function updatePeople(minutes){const active=groupActive();
  for(const p of people){if(!p.group)continue;
   if(p.state==='home'&&p.group===active){send(p,true)}
   if(p.state==='toWork'||p.state==='toHome'){p.workMinutes+=minutes;const stepMinutes=5;const steps=Math.floor(p.workMinutes/stepMinutes);if(steps>0){p.pathIndex=Math.min(p.path.length-1,p.pathIndex+steps);p.workMinutes-=steps*stepMinutes}
-    if(p.pathIndex>=p.path.length-1){if(p.state==='toWork'){if(p.group===groupActive()){p.state='working';p.workMinutes=0;p.shiftEndAt=shiftEndFor(p);p.shiftStarted=true}else{send(p,false)}}else{p.state='home';p.workMinutes=0;p.shiftStarted=false;p.shiftEndAt=null;p.x=house.x;p.y=house.y}}
+    if(p.pathIndex>=p.path.length-1){if(p.state==='toWork'){if(p.group===groupActive()){p.state='working';p.workMinutes=0;p.shiftEndAt=shiftEndFor(p);p.shiftStarted=true}else{send(p,false)}}else{p.state='home';p.workMinutes=0;p.shiftStarted=false;p.shiftEndAt=null;const home=buildingById(houses,p.homeId);if(home){p.x=home.x;p.y=home.y}}}
   }else if(p.state==='working'&&absoluteGameMinutes()>=p.shiftEndAt){p.cash+=2;p.state='toHome';p.workMinutes=0;p.shiftStarted=false;send(p,false)}
  }
 }
