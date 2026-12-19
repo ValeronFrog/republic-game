@@ -54,7 +54,7 @@ function updatePeople(minutes){const active=groupActive();
   if(p.factoryId&&p.state==='working'){p.foodProductionProgress=Math.min(240,(p.foodProductionProgress||0)+minutes);if(p.foodProductionProgress>=240&&foodStock<FOOD_CAPACITY){foodStock++;p.foodProductionProgress-=240}}
   if(p.state==='home'&&group===active){send(p,true)}
   if(p.state==='toWork'||p.state==='toHome'||p.state==='shoppingToShop'||p.state==='shoppingToHome'){p.workMinutes+=minutes;const stepMinutes=5;const steps=Math.floor(p.workMinutes/stepMinutes);if(steps>0){p.pathIndex=Math.min(p.path.length-1,p.pathIndex+steps);p.workMinutes-=steps*stepMinutes}
-    if(p.pathIndex>=p.path.length-1){if(p.state==='shoppingToShop'){const shop=buildingById(shops,p.shoppingShopId);if(shop&&shop.stock>0&&p.cash>=1){shop.stock--;p.cash-=1;p.hunger=Math.max(0,p.hunger-25);el('status').textContent=p.name+' купил еду за 1.'}else{p.hunger=Math.min(100,p.hunger+25)}const home=buildingById(houses,p.homeId),path=home&&shop?roadPathBetweenBuildings(shop,home):[];p.shoppingShopId=null;if(path.length){p.path=path;p.pathIndex=0;p.workMinutes=0;p.state='shoppingToHome'}else{p.state='home';p.workMinutes=0}}else if(p.state==='shoppingToHome'){p.state='home';p.workMinutes=0;const home=buildingById(houses,p.homeId);if(home){p.x=home.x;p.y=home.y}}else if(p.state==='toWork'){const activeCount=people.filter(q=>q!==p&&(p.depotId?(q.depotId===p.depotId&&q.depotGroup===group):p.factoryId?(q.factoryId===p.factoryId&&q.factoryGroup===group):(q.shopId===p.shopId&&q.group===group))&&q.state==='working').length;const limit=p.depotId?1:p.factoryId?10:2;if(group===groupActive()&&activeCount<limit){p.state='working';p.workMinutes=0;p.shiftEndAt=shiftEndFor(p);p.shiftStarted=true}else{send(p,false)}}else{p.state='home';p.workMinutes=0;p.shiftStarted=false;p.shiftEndAt=null;const home=buildingById(houses,p.homeId);if(home){p.x=home.x;p.y=home.y}}}
+    if(p.pathIndex>=p.path.length-1){if(p.state==='shoppingToShop'){const shop=buildingById(shops,p.shoppingShopId);if(shop&&shop.stock>0&&p.cash>=1){shop.stock--;p.cash-=1;p.hunger=Math.max(0,p.hunger-25);p.shoppingPending=false;el('status').textContent=p.name+' купил еду за 1.'}else{p.hunger=Math.min(100,p.hunger+25)}const home=buildingById(houses,p.homeId),path=home&&shop?roadPathBetweenBuildings(shop,home):[];p.shoppingShopId=null;if(path.length){p.path=path;p.pathIndex=0;p.workMinutes=0;p.state='shoppingToHome'}else{p.state='home';p.workMinutes=0}}else if(p.state==='shoppingToHome'){p.state='home';p.workMinutes=0;const home=buildingById(houses,p.homeId);if(home){p.x=home.x;p.y=home.y}}else if(p.state==='toWork'){const activeCount=people.filter(q=>q!==p&&(p.depotId?(q.depotId===p.depotId&&q.depotGroup===group):p.factoryId?(q.factoryId===p.factoryId&&q.factoryGroup===group):(q.shopId===p.shopId&&q.group===group))&&q.state==='working').length;const limit=p.depotId?1:p.factoryId?10:2;if(group===groupActive()&&activeCount<limit){p.state='working';p.workMinutes=0;p.shiftEndAt=shiftEndFor(p);p.shiftStarted=true}else{send(p,false)}}else{p.state='home';p.workMinutes=0;p.shiftStarted=false;p.shiftEndAt=null;const home=buildingById(houses,p.homeId);if(home){p.x=home.x;p.y=home.y}}}
   }else if(p.state==='working'&&(group!==active||absoluteGameMinutes()>=p.shiftEndAt)){if(p.depotId){p.shiftEnding=true;continue}p.cash+=2;p.state='toHome';p.workMinutes=0;p.shiftStarted=false;send(p,false)}
  }
 }
@@ -119,10 +119,13 @@ function startShopping(p){
 }
 function eatAndHunger(minutes){
  for(const p of people){
-  p.hunger=0;
-  p.hungerClock=0;
-  p.shoppingPending=false;
+  p.hungerClock=(p.hungerClock||0)+minutes;
+  if(p.hungerClock>=720&&!p.shoppingPending){p.hungerClock-=720;p.shoppingPending=true}
+  if(p.shoppingPending&&p.state==='home'){
+   if(!startShopping(p)){p.hunger=Math.min(100,(p.hunger||0)+25);p.shoppingPending=false}
+  }
  }
+ people=people.filter(p=>p.hunger<100);
 }
 function tick(realSeconds){saveClock+=realSeconds;if(saveClock>=5){saveClock=0;saveGame()}const oldHour=Math.floor(gameMinutes/60);const minutes=realSeconds*12;gameMinutes+=minutes;if(gameMinutes>=1440){const years=Math.floor(gameMinutes/1440);day+=years;gameMinutes%=1440;agePopulation(years)}
  for(const h of houses){if(residentsOf(h).length>=10){h.spawnTimer=0;continue}h.spawnTimer=(h.spawnTimer||0)+realSeconds;while(h.spawnTimer>=30&&residentsOf(h).length<10){h.spawnTimer-=30;addPerson(h)}}
