@@ -101,8 +101,10 @@ function updateDepots(minutes){
    }
   }
   if(v.state==='parked'){
+   const endingDrivers=people.filter(p=>p.depotId===d.id&&p.shiftEnding);
+   for(const endingDriver of endingDrivers)finishDepotShift(d,v,endingDriver);
    driver=people.find(p=>p.id===v.driverId);
-   if(driver&&(driver.shiftEnding||driver.depotGroup!==groupActive()||driver.state!=='working'))finishDepotShift(d,v,driver);
+   if(driver&&(driver.depotGroup!==groupActive()||driver.state!=='working'))finishDepotShift(d,v,driver);
   }
  }
 }
