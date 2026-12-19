@@ -31,7 +31,7 @@ const first=['Александр','Мария','Дмитрий','Анна','Се
 function resize(){const r=canvas.getBoundingClientRect();canvas.width=Math.floor(r.width*devicePixelRatio);canvas.height=Math.floor(r.height*devicePixelRatio);ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);draw()}window.addEventListener('resize',resize);
 function timeText(){return String(Math.floor(gameMinutes/60)%24).padStart(2,'0')+':'+String(Math.floor(gameMinutes%60)).padStart(2,'0')}
 function residentsOf(h){return people.filter(p=>p.homeId===h.id)}
-function assignJobs(){for(const p of people){if(p.group)continue;for(const s of shops){const assigned=people.filter(q=>q.shopId===s.id);if(assigned.length<4){p.shopId=s.id;p.group=assigned.length<2?'A':'B';p.job=s.name;break}}}}
+function assignJobs(){for(const p of people){if(p.group)continue;for(const s of shops){const assigned=people.filter(q=>q.shopId===s.id);const a=assigned.filter(q=>q.group==='A').length,b=assigned.filter(q=>q.group==='B').length;if(a<2||b<2){p.shopId=s.id;p.group=a<2?'A':'B';p.job=s.name;break}}}}
 function addPerson(){const h=houses.find(b=>residentsOf(b).length<10);if(!h)return;const i=nextId-1,female=i%2===1;const firstName=first[i%first.length],surname=lastNames[Math.floor(i/first.length)%lastNames.length];people.push({id:nextId++,name:firstName+' '+surname,gender:female?'Женский':'Мужской',age:18+Math.floor(Math.random()*35),cash:0,homeId:h.id,shopId:null,group:null,job:'Безработный',state:'home',x:h.x,y:h.y,path:[],pathIndex:0,workMinutes:0,shiftStarted:false,shiftEndAt:null});assignJobs();updateStats();draw();el('status').textContent='В '+h.name+' заселился новый житель.'}
 function roadPath(start,end){const q=[{x:start.x,y:start.y,path:[]}],seen=new Set();while(q.length){const p=q.shift(),k=p.x+','+p.y;if(seen.has(k))continue;seen.add(k);if(p.x===end.x&&p.y===end.y)return p.path;for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const x=p.x+dx,y=p.y+dy;if(x>=0&&y>=0&&x<cols&&y<rows&&(grid[y][x]==='road'||(x===end.x&&y===end.y)))q.push({x,y,path:[...p.path,{x,y}]})}}return []}
 function buildingById(list,id){return list.find(b=>b.id===id)}
@@ -44,7 +44,7 @@ function updatePeople(minutes){const active=groupActive();
  for(const p of people){if(!p.group)continue;
   if(p.state==='home'&&p.group===active){send(p,true)}
   if(p.state==='toWork'||p.state==='toHome'){p.workMinutes+=minutes;const stepMinutes=5;const steps=Math.floor(p.workMinutes/stepMinutes);if(steps>0){p.pathIndex=Math.min(p.path.length-1,p.pathIndex+steps);p.workMinutes-=steps*stepMinutes}
-    if(p.pathIndex>=p.path.length-1){if(p.state==='toWork'){if(p.group===groupActive()){p.state='working';p.workMinutes=0;p.shiftEndAt=shiftEndFor(p);p.shiftStarted=true}else{send(p,false)}}else{p.state='home';p.workMinutes=0;p.shiftStarted=false;p.shiftEndAt=null;const home=buildingById(houses,p.homeId);if(home){p.x=home.x;p.y=home.y}}}
+    if(p.pathIndex>=p.path.length-1){if(p.state==='toWork'){const activeCount=people.filter(q=>q!==p&&q.shopId===p.shopId&&q.group===p.group&&q.state==='working').length;if(p.group===groupActive()&&activeCount<2){p.state='working';p.workMinutes=0;p.shiftEndAt=shiftEndFor(p);p.shiftStarted=true}else{send(p,false)}}else{p.state='home';p.workMinutes=0;p.shiftStarted=false;p.shiftEndAt=null;const home=buildingById(houses,p.homeId);if(home){p.x=home.x;p.y=home.y}}}
   }else if(p.state==='working'&&absoluteGameMinutes()>=p.shiftEndAt){p.cash+=2;p.state='toHome';p.workMinutes=0;p.shiftStarted=false;send(p,false)}
  }
 }
