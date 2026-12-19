@@ -45,7 +45,7 @@ function updatePeople(minutes){const active=groupActive();
   if(p.state==='home'&&p.group===active){send(p,true)}
   if(p.state==='toWork'||p.state==='toHome'){p.workMinutes+=minutes;const stepMinutes=5;const steps=Math.floor(p.workMinutes/stepMinutes);if(steps>0){p.pathIndex=Math.min(p.path.length-1,p.pathIndex+steps);p.workMinutes-=steps*stepMinutes}
     if(p.pathIndex>=p.path.length-1){if(p.state==='toWork'){const activeCount=people.filter(q=>q!==p&&q.shopId===p.shopId&&q.group===p.group&&q.state==='working').length;if(p.group===groupActive()&&activeCount<2){p.state='working';p.workMinutes=0;p.shiftEndAt=shiftEndFor(p);p.shiftStarted=true}else{send(p,false)}}else{p.state='home';p.workMinutes=0;p.shiftStarted=false;p.shiftEndAt=null;const home=buildingById(houses,p.homeId);if(home){p.x=home.x;p.y=home.y}}}
-  }else if(p.state==='working'&&absoluteGameMinutes()>=p.shiftEndAt){p.cash+=2;p.state='toHome';p.workMinutes=0;p.shiftStarted=false;send(p,false)}
+  }else if(p.state==='working'&&(p.group!==active||absoluteGameMinutes()>=p.shiftEndAt)){p.cash+=2;p.state='toHome';p.workMinutes=0;p.shiftStarted=false;send(p,false)}
  }
 }
 function tick(realSeconds){const oldHour=Math.floor(gameMinutes/60);const minutes=realSeconds*12;gameMinutes+=minutes;if(gameMinutes>=1440){day+=Math.floor(gameMinutes/1440);gameMinutes%=1440}
