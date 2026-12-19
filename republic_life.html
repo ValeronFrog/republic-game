@@ -120,7 +120,7 @@ function startShopping(p){
 function eatAndHunger(minutes){
  for(const p of people){
   p.hungerClock=(p.hungerClock||0)+minutes;
-  while(p.hungerClock>=360){p.hungerClock-=360;p.hunger=Math.max(0,(p.hunger??100)-1)}
+  while(p.hungerClock>=360){p.hungerClock-=360;p.hunger=Math.max(0,(p.hunger??100)-10)}
   if(p.hunger<=50)p.shoppingPending=true;
   if(p.hunger<=20&&p.state==='working'&&!p.depotId){p.state='toHome';p.workMinutes=0;p.shiftStarted=false;p.shiftEndAt=null;send(p,false)}
   if(p.shoppingPending&&p.state==='home')startShopping(p);
