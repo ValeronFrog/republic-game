@@ -50,7 +50,7 @@ function absoluteGameMinutes(){return (day-1)*1440+gameMinutes}
 function shiftEndFor(p){const base=(day-1)*1440;const group=p.depotId?p.depotGroup:p.factoryId?p.factoryGroup:p.group;let end=base+(group==='A'?1080:1800);if(end<=absoluteGameMinutes())end+=1440;return end}
 function send(p,toWork){const path=routeFor(p,toWork);if(!path.length){p.state='home';return false}p.path=path;p.pathIndex=0;p.state=toWork?'toWork':'toHome';return true}
 function updatePeople(minutes){const active=groupActive();
- for(const p of people){if(!p.group&&!p.factoryId&&!p.depotId)continue;const group=p.depotId?p.depotGroup:p.factoryId?p.factoryGroup:p.group;
+ for(const p of people){if(!p.group&&!p.factoryId&&!p.depotId&&p.state!=='shoppingToShop'&&p.state!=='shoppingToHome')continue;const group=p.depotId?p.depotGroup:p.factoryId?p.factoryGroup:p.group;
   if(p.factoryId&&p.state==='working'){p.foodProductionProgress=Math.min(240,(p.foodProductionProgress||0)+minutes);if(p.foodProductionProgress>=240&&foodStock<FOOD_CAPACITY){foodStock++;p.foodProductionProgress-=240}}
   if(p.state==='home'&&group===active){send(p,true)}
   if(p.state==='toWork'||p.state==='toHome'||p.state==='shoppingToShop'||p.state==='shoppingToHome'){p.workMinutes+=minutes;const stepMinutes=5;const steps=Math.floor(p.workMinutes/stepMinutes);if(steps>0){p.pathIndex=Math.min(p.path.length-1,p.pathIndex+steps);p.workMinutes-=steps*stepMinutes}
