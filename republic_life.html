@@ -59,7 +59,7 @@ function send(p,toWork){const path=routeFor(p,toWork);if(!path.length){p.state='
 function updatePeople(minutes){const active=groupActive();
  for(const p of people){if(!p.group&&!p.factoryId&&!p.depotId&&!p.socialId&&!p.kindergartenId&&!p.schoolId&&!['shoppingToShop','shoppingToHome','toSocial','socialToHome'].includes(p.state))continue;const group=p.depotId?p.depotGroup:p.factoryId?p.factoryGroup:p.socialId?p.socialGroup:p.kindergartenId?p.kindergartenGroup:p.schoolId?p.schoolGroup:p.group;
   if(p.factoryId&&p.state==='working'){p.foodProductionProgress=Math.min(144,(p.foodProductionProgress||0)+minutes*workEfficiency(p));if(p.foodProductionProgress>=144&&foodStock<FOOD_CAPACITY){foodStock++;p.foodProductionProgress-=144}}
-  if(p.state==='home'&&p.shoppingPending){if(!startShopping(p)&&group===active&&p.hunger>20&&workEfficiency(p)>0)send(p,true)}else if(p.state==='home'&&group===active&&workEfficiency(p)>0){send(p,true)}
+  if(p.state==='home'&&p.shoppingPending){if(!startShopping(p)&&group===active&&workEfficiency(p)>0)send(p,true)}else if(p.state==='home'&&group===active&&workEfficiency(p)>0){send(p,true)}
   if(['toWork','toHome','shoppingToShop','shoppingToHome','toSocial','socialToHome'].includes(p.state)){p.workMinutes+=minutes;const steps=Math.floor(p.workMinutes/5);if(steps>0){p.pathIndex=Math.min(p.path.length-1,p.pathIndex+steps);p.workMinutes-=steps*5}
    if(p.path.length&&p.pathIndex>=p.path.length-1){
     if(p.state==='shoppingToShop'){const shop=buildingById(shops,p.shoppingShopId);const child=p.shoppingForChildId?people.find(q=>q.id===p.shoppingForChildId):null,cost=1;if(shop&&shop.stock>=cost&&p.cash>=cost){shop.stock-=cost;p.cash-=cost;if((p.hunger??100)<=50){p.hunger=Math.min(100,(p.hunger??100)+50);p.hungerClock=0;p.hp=Math.min(100,(p.hp??100)+10);p.shoppingPending=false}if(child){child.hunger=Math.min(100,(child.hunger??100)+50);child.hungerClock=0;child.hp=Math.min(100,(child.hp??100)+10);child.shoppingPending=false}el('status').textContent=p.name+' купил еду'+(child?' для себя и ребёнка '+child.name:'')+'.'}p.shoppingForChildId=null;const home=buildingById(houses,p.homeId),path=home&&shop?roadPathBetweenBuildings(shop,home):[];p.shoppingShopId=null;if(path.length){p.path=path;p.pathIndex=0;p.workMinutes=0;p.state='shoppingToHome'}else{p.state='home';p.workMinutes=0}}
@@ -183,7 +183,7 @@ function eatAndHunger(minutes){
   p.hpClock=(p.hpClock||0)+minutes;
   while(p.hpClock>=1440){p.hpClock-=1440;const h=p.hunger??100;const damage=h<=0?10:h<=10?5:h<=20?2:0;p.hp=Math.max(0,(p.hp??100)-damage)}
   if(p.hunger<=50)p.shoppingPending=true;
-  if((p.hunger<=20||(p.hp??100)<=10)&&p.state==='working'&&!p.depotId){p.state='toHome';p.workMinutes=0;p.shiftStarted=false;p.shiftEndAt=null;send(p,false)}
+  if((p.hp??100)<=10&&p.state==='working'&&!p.depotId){p.state='toHome';p.workMinutes=0;p.shiftStarted=false;p.shiftEndAt=null;send(p,false)}
   if(p.shoppingPending&&p.state==='home')startShopping(p);
  }
  for(const child of people){if(child.age>=18||child.hunger>50)continue;const parentIds=[child.parentA,child.parentB].filter(Boolean),parent=parentIds.map(id=>people.find(p=>p.id===id)).find(p=>p&&p.homeId===child.homeId&&p.state==='home'&&p.cash>=1);if(parent)startShopping(parent,child.id)}
