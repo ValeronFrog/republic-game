@@ -86,8 +86,10 @@ function updateDepots(minutes){
    if(driver&&driver.depotGroup!==groupActive()&&driver.state==='working')driver.shiftEnding=true;
    if(v.state==='parked'){
     if(driver&&(driver.shiftEnding||driver.depotGroup!==groupActive()||driver.state!=='working')){finishDepotShift(d,v,driver);driver=null}
-    driver=people.find(p=>p.depotId===d.id&&p.depotGroup===groupActive()&&p.state==='working'&&!p.shiftEnding&&vehicles.every(other=>other.driverId!==p.id));
-    if(driver){v.driverId=driver.id;driver.depotShiftPaid=false}else{v.driverId=null}
+    if(!driver){
+     driver=people.find(p=>p.depotId===d.id&&p.depotGroup===groupActive()&&p.state==='working'&&!p.shiftEnding&&vehicles.every(other=>other.driverId!==p.id));
+     if(driver){v.driverId=driver.id;driver.depotShiftPaid=false}
+    }
     if(driver){
      const projectedStock=shop=>shop.stock+vehicles.filter(other=>other!==v&&other.targetShopId===shop.id&&(other.state==='toFactory'||other.state==='toShop')).reduce((sum,other)=>sum+Math.max(0,other.cargo||VEHICLE_CAPACITY),0);
      const target=shops.filter(shop=>projectedStock(shop)<SHOP_CAPACITY).sort((a,b)=>projectedStock(a)-projectedStock(b))[0],factory=factories.find(f=>foodStock>0);
