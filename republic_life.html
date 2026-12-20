@@ -145,22 +145,23 @@ function processBirths(){
  const now=absoluteGameMinutes();
  for(const c of couples){
   const a=people.find(p=>p.id===c.personA),b=people.find(p=>p.id===c.personB);
-  if(!a||!b||a.age<18||b.age<18||a.age>=45||b.age>=45||a.homeId!==b.homeId)continue;
+  if(!a||!b||a.age<18||b.age<18||a.homeId!==b.homeId)continue;const mother=a.gender==='Женский'?a:b,father=mother===a?b:a;if(mother.age>=45||father.age>=65)continue;
   const children=people.filter(p=>(p.parentA===c.personA&&p.parentB===c.personB)||(p.parentA===c.personB&&p.parentB===c.personA)).length;
   if(!Number.isFinite(c.desiredChildren)){
    const roll=Math.random();
-   const planned=roll<0.25?0:roll<0.55?1:roll<0.85?2:3;
+   const planned=roll<0.05?0:roll<0.20?1:roll<0.60?2:3;
    c.desiredChildren=Math.max(children,planned);
   }
+  if(c.birthPlanVersion!==2){if(c.desiredChildren===0)c.desiredChildren=1;if(children<c.desiredChildren)c.nextBirthAt=now+1440+Math.floor(Math.random()*1441);c.birthPlanVersion=2;}
   c.desiredChildren=Math.max(children,Math.min(3,c.desiredChildren));
   if(children>=c.desiredChildren||children>=3)continue;
   if(!Number.isFinite(c.nextBirthAt)){
    const lastBirthAt=Number.isFinite(c.lastBirthAt)?c.lastBirthAt:(Number(c.lastBirthDay)>0?(Number(c.lastBirthDay)-1)*1440:null);
    const reference=lastBirthAt===null?(Number.isFinite(c.formedAt)?c.formedAt:Math.max(0,((Number(c.formedDay)||day)-1)*1440)):lastBirthAt;
-   c.nextBirthAt=reference+(lastBirthAt===null?1440+Math.floor(Math.random()*4321):1440+Math.floor(Math.random()*2881));
+   c.nextBirthAt=reference+(lastBirthAt===null?1440+Math.floor(Math.random()*1441):1440+Math.floor(Math.random()*1441));
   }
   if(now<c.nextBirthAt)continue;
-  const mother=a.gender==='Женский'?a:b,father=mother===a?b:a,home=buildingById(houses,mother.homeId),apartment=home&&(home.apartments||[]).find(x=>x.id===mother.apartmentId);
+  const home=buildingById(houses,mother.homeId),apartment=home&&(home.apartments||[]).find(x=>x.id===mother.apartmentId);
   if(!home||!apartment)continue;
   const baby=createPerson(home,apartment,0);
   if(!baby)continue;
@@ -168,7 +169,7 @@ function processBirths(){
   baby.name=baby.name.split(' ')[0]+' '+father.name.split(' ').slice(1).join(' ');
   baby.job='Ребёнок';
   c.lastBirthAt=now;
-  c.nextBirthAt=now+1440+Math.floor(Math.random()*2881);
+  c.nextBirthAt=now+1440+Math.floor(Math.random()*1441);
   el('status').textContent='В семье '+mother.name+' и '+father.name+' родился ребёнок!';
  }
 }
