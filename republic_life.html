@@ -132,7 +132,7 @@ function startSocialVisit(p){if(p.age<18||p.shopId||p.factoryId||p.depotId||p.so
 function updateSocialVisits(){if(groupActive()!=='A')return;for(const p of people)if(p.age>=18&&!p.shopId&&!p.factoryId&&!p.depotId&&!p.socialId&&!p.kindergartenId&&!p.schoolId&&p.state==='home'&&p.socialPaidDay!==day)startSocialVisit(p)}
 function processSocialServices(minutes){for(const service of socialServices){service.queue=(service.queue||[]).filter(id=>people.some(p=>p.id===id&&p.state==='waitingSocial'));const worker=people.find(p=>p.socialId===service.id&&p.state==='working');if(!worker){if(service.currentVisitorId){const waiting=people.find(p=>p.id===service.currentVisitorId&&p.state==='waitingSocial');if(waiting)service.queue.unshift(waiting.id)}service.currentVisitorId=null;service.serviceProgress=0;continue}if(!service.currentVisitorId){service.currentVisitorId=service.queue.shift()||null;service.serviceProgress=0}if(!service.currentVisitorId)continue;const visitor=people.find(p=>p.id===service.currentVisitorId&&p.state==='waitingSocial');if(!visitor){service.currentVisitorId=null;service.serviceProgress=0;continue}service.serviceProgress=(service.serviceProgress||0)+minutes;if(service.serviceProgress>=20){visitor.cash+=1;visitor.socialPaidDay=day;visitor.state='socialToHome';const home=buildingById(houses,visitor.homeId),path=home?roadPathBetweenBuildings(service,home):[];visitor.path=path;visitor.pathIndex=0;visitor.workMinutes=0;visitor.socialVisitBuildingId=null;if(!path.length){visitor.state='home';if(home){visitor.x=home.x;visitor.y=home.y}}service.currentVisitorId=null;service.serviceProgress=0}}}
 function startShopping(p,childId=null){
- const cost=childId?2:1;
+ const cost=1;
  if(p.state!=='home'||!p.homeId||p.cash<cost)return false;
  const home=buildingById(houses,p.homeId);
  const candidates=shops.filter(s=>s.stock>=cost).map(s=>({shop:s,path:home?roadPathBetweenBuildings(home,s):[]})).filter(x=>x.path.length).sort((a,b)=>a.path.length-b.path.length);
@@ -148,7 +148,7 @@ function eatAndHunger(minutes){
   if(p.hunger<=20&&p.state==='working'&&!p.depotId){p.state='toHome';p.workMinutes=0;p.shiftStarted=false;p.shiftEndAt=null;send(p,false)}
   if(p.shoppingPending&&p.state==='home')startShopping(p);
  }
- for(const child of people){if(child.age<18||child.hunger>50)continue;const parentIds=[child.parentA,child.parentB].filter(Boolean),parent=parentIds.map(id=>people.find(p=>p.id===id)).find(p=>p&&p.homeId===child.homeId&&p.state==='home'&&p.cash>=2);if(parent)startShopping(parent,child.id)}
+ for(const child of people){if(child.age<18||child.hunger>50)continue;const parentIds=[child.parentA,child.parentB].filter(Boolean),parent=parentIds.map(id=>people.find(p=>p.id===id)).find(p=>p&&p.homeId===child.homeId&&p.state==='home'&&p.cash>=1);if(parent)startShopping(parent,child.id)}
  for(const p of people)if(p.hunger<=0)recordDeath(p,'Голод');
  people=people.filter(p=>p.hunger>0);
 }
