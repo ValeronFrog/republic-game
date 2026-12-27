@@ -36,8 +36,12 @@ const bridge = [
     marry: (personA, personB) => couples.push({ personA, personB, formedDay: day, formedAt: absoluteGameMinutes(), marriedAt: 0, desiredChildren: 1, birthPlanVersion: 2, nextBirthAt: absoluteGameMinutes() }),
     resident: id => {
       const p = people.find(person => person.id === id);
-      return p ? { id: p.id, age: p.age, cash: p.cash, hunger: p.hunger, hp: p.hp, homeId: p.homeId, apartmentId: p.apartmentId, state: p.state } : null;
+      return p ? { id: p.id, age: p.age, cash: p.cash, hunger: p.hunger, hungerClock: p.hungerClock, hp: p.hp, homeId: p.homeId, apartmentId: p.apartmentId, state: p.state } : null;
     },
+    setResident: (id, patch) => { const p = people.find(person => person.id === id); if (p) Object.assign(p, patch); },
+    population: () => people.length,
+    babyCount: () => people.filter(p => p.age === 0).length,
+    birthInfo: id => { const c = couples.find(item => item.personA === id || item.personB === id); return c ? { nextBirthAt: c.nextBirthAt, now: absoluteGameMinutes() } : null; },
     family: id => {
       const p = people.find(person => person.id === id);
       return p ? { count: familyMembers(p).length, cash: familyCash(p), spent: amount => spendFamilyCash(p, amount) } : null;
@@ -151,9 +155,7 @@ test('сытость уменьшается ровно на 1 за каждые 
   await page.goto(baseUrl + '?test=1');
   const result = await page.evaluate(() => {
     const id = window.__REPUBLIC_TEST__.seedResident();
-    const p = people.find(person => person.id === id);
-    p.hunger = 100;
-    p.hungerClock = 35;
+    window.__REPUBLIC_TEST__.setResident(id, { hunger: 100, hungerClock: 35 });
     window.__REPUBLIC_TEST__.hungerTick(1);
     return window.__REPUBLIC_TEST__.resident(id);
   });
@@ -165,11 +167,7 @@ test('здоровье теряет 10 пунктов за игровые сут
   await page.goto(baseUrl + '?test=1');
   const result = await page.evaluate(() => {
     const id = window.__REPUBLIC_TEST__.seedResident();
-    const p = people.find(person => person.id === id);
-    p.hunger = 0;
-    p.hungerClock = 0;
-    p.hp = 100;
-    p.hpClock = 1439;
+    window.__REPUBLIC_TEST__.setResident(id, { hunger: 0, hungerClock: 0, hp: 100, hpClock: 1439 });
     window.__REPUBLIC_TEST__.hungerTick(1);
     return window.__REPUBLIC_TEST__.resident(id);
   });
@@ -201,10 +199,9 @@ test('рождение откладывается на сутки, если се
     const first = api.seedResident(30, 2);
     const second = api.seedResident(29, 2);
     api.marry(first, second);
-    const couple = couples[0];
-    const dueAt = absoluteGameMinutes();
+    const dueAt = api.birthInfo(first).now;
     api.birthTick();
-    return { population: people.length, nextBirthAt: couple.nextBirthAt, dueAt };
+    return { population: api.population(), nextBirthAt: api.birthInfo(first).nextBirthAt, dueAt };
   });
   assert.equal(result.population, 2);
   assert.equal(result.nextBirthAt, result.dueAt + 1440);
@@ -218,7 +215,7 @@ test('рождение происходит, когда семье хватае�
     const second = api.seedResident(29, 3);
     api.marry(first, second);
     api.birthTick();
-    return { population: people.length, babies: people.filter(p => p.age === 0).length };
+    return { population: api.population(), babies: api.babyCount() };
   });
   assert.equal(result.population, 3);
   assert.equal(result.babies, 1);
