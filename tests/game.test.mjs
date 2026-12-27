@@ -51,6 +51,7 @@ const bridge = [
     hungerTick: minutes => eatAndHunger(minutes),
     birthTick: () => processBirths(),
     setShopStock: (id, stock) => { const shop = shops.find(item => item.id === id); if (shop) shop.stock = stock; },
+    setRoadCell: (x, y, value) => { if (grid[y]) grid[y][x] = value; },
     shopStock: id => shops.find(item => item.id === id)?.stock ?? null,
     shopCash: id => shops.find(item => item.id === id)?.cash ?? 0,
     killResident: id => { const p = people.find(person => person.id === id); if (p) recordDeath(p, 'Тестовая смерть'); return p ? p.cash : null; },
@@ -256,6 +257,53 @@ test('покупка еды списывает товар и деньги, во�
   assert.equal(result.shopCash, 2, 'Деньги должны поступить в кассу магазина');
   assert.equal(result.resident.state, 'home', 'После покупки житель должен вернуться домой');
   assert.equal(result.resident.hunger, 90);
+});
+
+test('без товара в магазине житель не начинает покупку и не теряет деньги', async () => {
+  await page.goto(baseUrl + '?test=1');
+  const result = await page.evaluate(() => {
+    const api = window.__REPUBLIC_TEST__;
+    const id = api.seedResident(30, 10);
+    api.setShopStock(2, 0);
+    api.setResident(id, { hunger: 40, shoppingPending: true });
+    const started = api.startShopping(id);
+    return { started, resident: api.resident(id), stock: api.shopStock(2) };
+  });
+  assert.equal(result.started, false);
+  assert.equal(result.resident.state, 'home');
+  assert.equal(result.resident.cash, 10);
+  assert.equal(result.stock, 0);
+});
+
+test('при нехватке семейных денег житель не начинает покупку', async () => {
+  await page.goto(baseUrl + '?test=1');
+  const result = await page.evaluate(() => {
+    const api = window.__REPUBLIC_TEST__;
+    const id = api.seedResident(30, 1);
+    api.setShopStock(2, 1);
+    api.setResident(id, { hunger: 40, shoppingPending: true });
+    return { started: api.startShopping(id), resident: api.resident(id), stock: api.shopStock(2) };
+  });
+  assert.equal(result.started, false);
+  assert.equal(result.resident.state, 'home');
+  assert.equal(result.resident.cash, 1);
+  assert.equal(result.stock, 1);
+});
+
+test('без дороги к магазину покупка не начинается и деньги сохраняются', async () => {
+  await page.goto(baseUrl + '?test=1');
+  const result = await page.evaluate(() => {
+    const api = window.__REPUBLIC_TEST__;
+    const id = api.seedResident(30, 10);
+    api.setShopStock(2, 1);
+    api.setRoadCell(6, 5, 'empty');
+    api.setResident(id, { hunger: 40, shoppingPending: true });
+    return { started: api.startShopping(id), resident: api.resident(id), stock: api.shopStock(2) };
+  });
+  assert.equal(result.started, false);
+  assert.equal(result.resident.state, 'home');
+  assert.equal(result.resident.cash, 10);
+  assert.equal(result.stock, 1);
 });
 
 test('деньги умершего жителя перечисляются в казну', async () => {
