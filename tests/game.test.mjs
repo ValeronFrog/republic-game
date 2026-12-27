@@ -618,6 +618,35 @@ test('родитель без места в детском саду назнач
   assert.equal(result.depotId, null);
 });
 
+test('завершение смены работника фабрики начисляет зарплату и переводит его домой', async () => {
+  await page.goto(baseUrl + '?test=1');
+  const result = await page.evaluate(() => {
+    const api = window.__REPUBLIC_TEST__;
+    const id = api.seedFactoryWorker(0, 10, 0);
+    api.setResident(id, { shiftEndAt: 360 });
+    api.movePeople(1);
+    return { worker: api.resident(id), company: api.factoryInfo(9100) };
+  });
+  assert.equal(result.worker.cash, 2);
+  assert.equal(result.worker.state, 'home');
+  assert.equal(result.company.cash, 8);
+  assert.equal(result.company.expenses, 2);
+});
+
+test('рождение блокируется при достижении матерью предельного возраста', async () => {
+  await page.goto(baseUrl + '?test=1');
+  const result = await page.evaluate(() => {
+    const api = window.__REPUBLIC_TEST__;
+    const father = api.seedResident(30, 10);
+    const mother = api.seedResident(44, 10);
+    api.setResident(mother, { gender: 'Женский', age: 45 });
+    api.marry(father, mother);
+    api.birthTick();
+    return api.population();
+  });
+  assert.equal(result, 2);
+});
+
 test('совершеннолетний ребёнок переезжает в отдельную свободную квартиру', async () => {
   await page.goto(baseUrl + '?test=1');
   const result = await page.evaluate(() => {
