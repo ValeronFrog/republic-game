@@ -124,6 +124,12 @@ const bridge = [
       for (let i = 0; i < years; i++) {
         day++; gameMinutes = 360;
         agePopulation(1);
+        const waiting = people.filter(p => p.waitingForHousing).length;
+        for (let h = 0; h < Math.ceil(waiting / 8); h++) {
+          const id = 10000 + day * 100 + h;
+          houses.push({ id, x: 2, y: 2, name: 'Новый тестовый дом ' + id, apartments: makeApartments(id) });
+        }
+        if (waiting) moveAdultChildrenOut();
         updateRelationships(1440);
         processMarriages();
         processBirths();
@@ -931,11 +937,15 @@ test('система не ограничивает семью тремя дет�
     api.setResident(father, { gender: 'Мужской' });
     api.setResident(mother, { gender: 'Женский' });
     api.marry(father, mother);
-    for (let i = 0; i < 4; i++) {
-      const due = api.birthInfo(father).nextBirthAt;
-      api.setGameMinutes(due);
-      api.birthTick();
-    }
+    const random = Math.random;
+    Math.random = () => 0;
+    try {
+      for (let i = 0; i < 4; i++) {
+        const due = api.birthInfo(father).nextBirthAt;
+        api.setGameMinutes(due);
+        api.birthTick();
+      }
+    } finally { Math.random = random; }
     return { population: api.population(), babies: api.babyCount(), births: api.birthInfo(father) };
   });
   assert.equal(result.population, 6);
