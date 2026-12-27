@@ -555,7 +555,7 @@ test('излишек еды возвращается на склад, если �
   const result = await page.evaluate(() => {
     const api = window.__REPUBLIC_TEST__;
     const ids = api.seedLogisticsScenario(8, 5);
-    api.setShopStock(ids.shopId, 18);
+    api.setShopStock(ids.shopId, 38);
     api.updateDepots(1);
     api.updateDepots(100);
     api.updateDepots(100);
@@ -563,7 +563,7 @@ test('излишек еды возвращается на склад, если �
     api.updateDepots(100);
     return { afterDelivery, afterReturn: { depot: api.depotInfo(ids.depotId), foodStock: api.foodStock() } };
   });
-  assert.equal(result.afterDelivery.shop.stock, 20);
+  assert.equal(result.afterDelivery.shop.stock, 40);
   assert.equal(result.afterDelivery.depot.vehicles[0].cargo, 3);
   assert.equal(result.afterReturn.depot.vehicles[0].cargo, 0);
   assert.equal(result.afterReturn.depot.vehicles[0].state, 'parked');
