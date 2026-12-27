@@ -359,6 +359,8 @@ test('семейная покупка учитывает обоих супруг
     const a = api.seedResident(30, 3), b = api.seedResident(29, 3);
     api.marry(a, b);
     api.setShopStock(2, 2);
+    api.setResident(a, { hunger: 40 });
+    api.setResident(b, { hunger: 40 });
     const started = api.startShopping(a);
     api.movePeople(100);
     return { started, a: api.resident(a), b: api.resident(b), stock: api.shopStock(2), shopCash: api.shopCash(2) };
