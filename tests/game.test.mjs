@@ -52,6 +52,7 @@ const bridge = [
     birthTick: () => processBirths(),
     setShopStock: (id, stock) => { const shop = shops.find(item => item.id === id); if (shop) shop.stock = stock; },
     shopStock: id => shops.find(item => item.id === id)?.stock ?? null,
+    shopCash: id => shops.find(item => item.id === id)?.cash ?? 0,
     killResident: id => { const p = people.find(person => person.id === id); if (p) recordDeath(p, 'Тестовая смерть'); return p ? p.cash : null; },
     treasury: () => finance.treasury,
     status: () => el("status").textContent,`,
