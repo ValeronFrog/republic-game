@@ -42,7 +42,7 @@ const bridge = [
     },
     updateDepots: minutes => updateDepots(minutes),
     depotInfo: id => { const d = depots.find(item => item.id === id); return d ? { cash: d.cash, revenue: d.revenue, vehicles: d.vehicles.map(v => ({ state: v.state, cargo: v.cargo, pendingCredit: v.pendingCredit })) } : null; },
-    shopInfo: id => { const s = shops.find(item => item.id === id); return s ? { cash: s.cash, stock: s.stock, expenses: s.expenses, revenue: s.revenue } : null; },
+    shopInfo: id => { const s = shops.find(item => item.id === id); return s ? { cash: s.cash, stock: s.stock, expenses: s.expenses, revenue: s.revenue, debt: s.debt } : null; },
     seedFactoryWorker: (workerCash = 0, factoryCash = 10, progress = 143) => {
       const factory = { id: 9100, x: 6, y: 7, name: "Тестовая фабрика", cash: factoryCash, debt: 0, expenses: 0, revenue: 0, workersPerShift: 1 };
       factories.push(factory);
@@ -554,7 +554,7 @@ test('одобрение кредита на поставку завершает
   assert.equal(result.shop.stock, 5);
   assert.equal(result.shop.cash, 0);
   assert.equal(result.shop.expenses, 8);
-  assert.equal(result.shop.debt, undefined);
+  assert.equal(result.shop.debt, 8);
   assert.equal(result.factory.cash, 6);
   assert.equal(result.depot.cash, 2);
   assert.equal(result.treasury, 992);
