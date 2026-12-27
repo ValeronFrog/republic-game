@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<defs>
+ <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".72" numOctaves="4" seed="17" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncR type="table" tableValues=".12 .48"/><feFuncG type="table" tableValues=".20 .62"/><feFuncB type="table" tableValues=".07 .28"/></feComponentTransfer></filter>
+ <filter id="fine"><feTurbulence type="fractalNoise" baseFrequency=".035 .22" numOctaves="2" seed="31" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 .12  0 0 0 0 .19  0 0 0 0 .07  0 0 0 .22 0"/></filter>
+ <pattern id="blades" width="43" height="37" patternUnits="userSpaceOnUse">
+  <path d="M4 32q-2-13 5-22M10 35q7-13 4-24M19 33q-3-10 2-19M27 35q-1-12 6-21M36 32q-5-8-2-17" fill="none" stroke="#a0a66a" stroke-width="1.5" opacity=".42"/>
+  <path d="M2 20q4-7 8-9M16 24q4-8 8-11M29 19q4-7 8-8" fill="none" stroke="#344b2d" stroke-width="1.4" opacity=".5"/>
+ </pattern>
+</defs>
+<rect width="512" height="512" fill="#526b3b"/>
+<rect width="512" height="512" filter="url(#grain)" opacity=".72"/>
+<rect width="512" height="512" filter="url(#fine)" opacity=".65"/>
+<rect width="512" height="512" fill="url(#blades)" opacity=".85"/>
+<g fill="#b0a36a" opacity=".42"><circle cx="32" cy="76" r="1.5"/><circle cx="119" cy="204" r="1.2"/><circle cx="244" cy="61" r="1.4"/><circle cx="392" cy="318" r="1.6"/><circle cx="455" cy="122" r="1.1"/><circle cx="302" cy="442" r="1.3"/><circle cx="71" cy="390" r="1.5"/></g>
+</svg>
