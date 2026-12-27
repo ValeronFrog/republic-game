@@ -27,7 +27,24 @@ const bridge = [
   '    },',
   '    demolish: (x, y) => demolishAt(x, y),',
   '    factoryCells: (x, y) => [grid[y][x], grid[y][x + 1], grid[y + 1][x], grid[y + 1][x + 1]],',
-  '    status: () => el("status").textContent',
+  '    seedResident: (age = 30, cash = 0) => {
+      const home = houses[0], apartment = home.apartments[0];
+      const person = createPerson(home, apartment, age);
+      person.cash = cash;
+      return person.id;
+    },
+    marry: (personA, personB) => couples.push({ personA, personB, formedDay: day, formedAt: absoluteGameMinutes(), marriedAt: 0, desiredChildren: 1, birthPlanVersion: 2, nextBirthAt: absoluteGameMinutes() }),
+    resident: id => {
+      const p = people.find(person => person.id === id);
+      return p ? { id: p.id, age: p.age, cash: p.cash, hunger: p.hunger, hp: p.hp, homeId: p.homeId, apartmentId: p.apartmentId, state: p.state } : null;
+    },
+    family: id => {
+      const p = people.find(person => person.id === id);
+      return p ? { count: familyMembers(p).length, cash: familyCash(p), spent: amount => spendFamilyCash(p, amount) } : null;
+    },
+    hungerTick: minutes => eatAndHunger(minutes),
+    birthTick: () => processBirths(),
+    status: () => el("status").textContent',
   '  });'
 ].join('\n');
 const injectionPoint = /\n\}\)\(\);\s*\n<\/script>/;
@@ -128,4 +145,81 @@ test('запрещённый снос фабрики не очищает её к
   assert.deepEqual(result.cells, ['factory', 'factory', 'factory', 'factory'],
     'Клетки фабрики должны остаться занятыми после отказа в сносе');
   assert.match(result.status, /Нельзя снести фабрику/);
+});
+
+test('сытость уменьшается ровно на 1 за каждые 36 игровых минут', async () => {
+  await page.goto(baseUrl + '?test=1');
+  const result = await page.evaluate(() => {
+    const id = window.__REPUBLIC_TEST__.seedResident();
+    const p = people.find(person => person.id === id);
+    p.hunger = 100;
+    p.hungerClock = 35;
+    window.__REPUBLIC_TEST__.hungerTick(1);
+    return window.__REPUBLIC_TEST__.resident(id);
+  });
+  assert.equal(result.hunger, 99);
+  assert.equal(result.hungerClock, 0);
+});
+
+test('здоровье теряет 10 пунктов за игровые сутки при нулевой сытости', async () => {
+  await page.goto(baseUrl + '?test=1');
+  const result = await page.evaluate(() => {
+    const id = window.__REPUBLIC_TEST__.seedResident();
+    const p = people.find(person => person.id === id);
+    p.hunger = 0;
+    p.hungerClock = 0;
+    p.hp = 100;
+    p.hpClock = 1439;
+    window.__REPUBLIC_TEST__.hungerTick(1);
+    return window.__REPUBLIC_TEST__.resident(id);
+  });
+  assert.equal(result.hp, 90);
+});
+
+test('общий бюджет учитывает деньги только официальных супругов, живущих вместе', async () => {
+  await page.goto(baseUrl + '?test=1');
+  const result = await page.evaluate(() => {
+    const api = window.__REPUBLIC_TEST__;
+    const first = api.seedResident(30, 3);
+    const second = api.seedResident(29, 4);
+    api.marry(first, second);
+    const before = api.family(first);
+    const spent = before.spent(5);
+    return { count: before.count, cash: before.cash, spent, first: api.resident(first).cash, second: api.resident(second).cash };
+  });
+  assert.equal(result.count, 2);
+  assert.equal(result.cash, 7);
+  assert.equal(result.spent, true);
+  assert.equal(result.first, 0);
+  assert.equal(result.second, 2);
+});
+
+test('рождение откладывается на сутки, если семейного бюджета не хватает на резерв еды', async () => {
+  await page.goto(baseUrl + '?test=1');
+  const result = await page.evaluate(() => {
+    const api = window.__REPUBLIC_TEST__;
+    const first = api.seedResident(30, 2);
+    const second = api.seedResident(29, 2);
+    api.marry(first, second);
+    const couple = couples[0];
+    const dueAt = absoluteGameMinutes();
+    api.birthTick();
+    return { population: people.length, nextBirthAt: couple.nextBirthAt, dueAt };
+  });
+  assert.equal(result.population, 2);
+  assert.equal(result.nextBirthAt, result.dueAt + 1440);
+});
+
+test('рождение происходит, когда семье хватает денег на суточный резерв еды', async () => {
+  await page.goto(baseUrl + '?test=1');
+  const result = await page.evaluate(() => {
+    const api = window.__REPUBLIC_TEST__;
+    const first = api.seedResident(30, 3);
+    const second = api.seedResident(29, 3);
+    api.marry(first, second);
+    api.birthTick();
+    return { population: people.length, babies: people.filter(p => p.age === 0).length };
+  });
+  assert.equal(result.population, 3);
+  assert.equal(result.babies, 1);
 });
