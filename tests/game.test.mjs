@@ -952,6 +952,7 @@ test('демографическая модель выдерживает 200 и�
   assert.equal(result.day, 201);
   assert.ok(result.births > 0, 'За длительный прогон должны происходить рождения');
   assert.ok(result.deaths > 0, 'За длительный прогон должна работать естественная смертность');
+  assert.ok(result.population > 0, 'После 200 лет в республике должны оставаться жители: ' + JSON.stringify(result));
   assert.equal(result.invalidAges, 0);
   assert.equal(result.brokenPartners, 0);
   assert.equal(result.invalidCouples, 0);
