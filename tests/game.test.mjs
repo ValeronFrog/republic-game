@@ -102,7 +102,7 @@ const bridge = [
     demographicContact: (a, b) => shareSocialContact(people.find(p => p.id === a), people.find(p => p.id === b)),
     seedDemographicScenario: () => {
       const ids = [];
-      for (let h = 0; h < 4; h++) {
+      for (let h = 0; h < 20; h++) {
         const home = { id: 8000 + h, x: 2 + h, y: 2, name: 'Тестовый дом ' + h, apartments: makeApartments(8000 + h) };
         houses.push(home);
         for (let pair = 0; pair < 2; pair++) {
