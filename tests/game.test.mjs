@@ -15,9 +15,21 @@ const bridge = [
   '      treasury: finance.treasury',
   '    }),',
   '    save: () => saveGame(),',
-  '    readSave: () => localStorage.getItem(SAVE_KEY)',
+  '    readSave: () => localStorage.getItem(SAVE_KEY),',
+  '    seedBlockedFactoryDemolition: () => {',
+  '      const factory = { id: 9001, x: 14, y: 2, name: "Тестовая фабрика", cash: 0 };',
+  '      factories.push(factory);',
+  '      for (let y = factory.y; y < factory.y + 2; y++) {',
+  '        for (let x = factory.x; x < factory.x + 2; x++) grid[y][x] = "factory";',
+  '      }',
+  '      depots.push({ id: 9002, x: 2, y: 9, vehicles: [{ state: "toFactory", cargo: 0, pendingCredit: false }] });',
+  '      return { x: factory.x, y: factory.y };',
+  '    },',
+  '    demolish: (x, y) => demolishAt(x, y),',
+  '    factoryCells: (x, y) => [grid[y][x], grid[y][x + 1], grid[y + 1][x], grid[y + 1][x + 1]],',
+  '    status: () => el("status").textContent',
   '  });'
-].join('\n');
+].join('\\n');
 const injectionPoint = /\n\}\)\(\);\s*\n<\/script>/;
 assert.match(source, injectionPoint, 'Expected game initialization boundary was not found');
 
@@ -101,3 +113,20 @@ test('тестовый интерфейс отсутствует в обычно
   const testApi = await page.evaluate(() => typeof window.__REPUBLIC_TEST__);
   assert.equal(testApi, 'undefined');
 });
+test('запрещённый снос фабрики не очищает её клетки карты', async () => {
+  await page.goto(baseUrl + '?test=1');
+  const result = await page.evaluate(() => {
+    const position = window.__REPUBLIC_TEST__.seedBlockedFactoryDemolition();
+    window.__REPUBLIC_TEST__.demolish(position.x, position.y);
+    return {
+      state: window.__REPUBLIC_TEST__.snapshot(),
+      cells: window.__REPUBLIC_TEST__.factoryCells(position.x, position.y),
+      status: window.__REPUBLIC_TEST__.status()
+    };
+  });
+  assert.equal(result.state.factories, 1, 'Фабрика должна остаться в массиве');
+  assert.deepEqual(result.cells, ['factory', 'factory', 'factory', 'factory'],
+    'Клетки фабрики должны остаться занятыми после отказа в сносе');
+  assert.match(result.status, /Нельзя снести фабрику/);
+});
+\n
