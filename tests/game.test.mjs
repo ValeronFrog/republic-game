@@ -330,7 +330,8 @@ test('рождение откладывается на сутки, если се
     const second = api.seedResident(29, 2);
     api.marry(first, second);
     const dueAt = api.birthInfo(first).now;
-    api.birthTick();
+    const random = Math.random; Math.random = () => 0;
+    try { api.birthTick(); } finally { Math.random = random; }
     return { population: api.population(), nextBirthAt: api.birthInfo(first).nextBirthAt, dueAt };
   });
   assert.equal(result.population, 2);
@@ -905,7 +906,8 @@ test('рождение происходит, когда семье хватае�
     const first = api.seedResident(30, 3);
     const second = api.seedResident(29, 3);
     api.marry(first, second);
-    api.birthTick();
+    const random = Math.random; Math.random = () => 0;
+    try { api.birthTick(); } finally { Math.random = random; }
     return { population: api.population(), babies: api.babyCount() };
   });
   assert.equal(result.population, 3);
