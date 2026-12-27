@@ -647,6 +647,46 @@ test('рождение блокируется при достижении мат
   assert.equal(result, 2);
 });
 
+test('сохранение восстанавливает личные показатели жителя после перезагрузки', async () => {
+  await page.goto(baseUrl + '?test=1');
+  const id = await page.evaluate(() => {
+    const api = window.__REPUBLIC_TEST__;
+    const residentId = api.seedResident(30, 17);
+    api.setResident(residentId, { hunger: 37, hungerClock: 12, hp: 74, shoppingPending: true });
+    api.save();
+    return residentId;
+  });
+  await page.reload();
+  const restored = await page.evaluate(id => window.__REPUBLIC_TEST__.resident(id), id);
+  assert.equal(restored.cash, 17);
+  assert.equal(restored.hunger, 37);
+  assert.equal(restored.hungerClock, 12);
+  assert.equal(restored.hp, 74);
+  assert.equal(restored.shoppingPending, true);
+});
+
+test('активный запрос кредита на поставку и состояние грузовика сохраняются после перезагрузки', async () => {
+  await page.goto(baseUrl + '?test=1');
+  await page.evaluate(() => {
+    const api = window.__REPUBLIC_TEST__;
+    api.seedLogisticsScenario(0, 5);
+    api.updateDepots(1);
+    api.updateDepots(100);
+    api.updateDepots(100);
+    api.save();
+  });
+  await page.reload();
+  const restored = await page.evaluate(() => {
+    const api = window.__REPUBLIC_TEST__;
+    return { credit: api.creditInfo(), depot: api.depotInfo(9301), shop: api.shopInfo(2) };
+  });
+  assert.equal(restored.credit.active.kind, 'supply');
+  assert.equal(restored.credit.active.amount, 8);
+  assert.equal(restored.depot.vehicles[0].state, 'awaitingCredit');
+  assert.equal(restored.depot.vehicles[0].pendingCredit, true);
+  assert.equal(restored.shop.stock, 0);
+});
+
 test('совершеннолетний ребёнок переезжает в отдельную свободную квартиру', async () => {
   await page.goto(baseUrl + '?test=1');
   const result = await page.evaluate(() => {
