@@ -205,12 +205,12 @@ test('тестовый режим видит исходное состояние
   assert.equal(state.treasury, 1000);
 });
 
-test('сохранение версии 11 переживает перезагрузку страницы', async () => {
+test('сохранение версии 12 переживает перезагрузку страницы', async () => {
   await page.goto(baseUrl + '?test=1');
   const saved = await page.evaluate(() => window.__REPUBLIC_TEST__.save());
   assert.equal(saved, true, 'saveGame должен вернуть true');
   const saveData = await page.evaluate(() => JSON.parse(window.__REPUBLIC_TEST__.readSave()));
-  assert.equal(saveData.version, 11);
+  assert.equal(saveData.version, 12);
   await page.reload();
   const restored = await page.evaluate(() => window.__REPUBLIC_TEST__.snapshot());
   assert.equal(restored.houses, 1);
