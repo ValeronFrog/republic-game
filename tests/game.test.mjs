@@ -98,6 +98,9 @@ const bridge = [
       return { parentId: parent.id, childId: child.id };
     },
     moveAdultChildrenOut: () => moveAdultChildrenOut(),
+    updateRelationships: minutes => updateRelationships(minutes),
+    processMarriages: () => processMarriages(),
+    coupleInfo: id => { const c = couples.find(item => item.personA === id || item.personB === id); return c ? { marriedAt: c.marriedAt, formedAt: c.formedAt } : null; },
     agePopulation: years => agePopulation(years),
     deathCount: () => deaths.length,
     resolveCredit: approved => finishCreditRequest(approved),
@@ -733,6 +736,47 @@ test('житель умирает от истощения при достиже�
   assert.equal(result.population, 0);
   assert.equal(result.treasury, 1009);
   assert.equal(result.deaths, 1);
+});
+
+test('совершеннолетние независимые жители формируют пару после периода знакомства', async () => {
+  await page.goto(baseUrl + '?test=1');
+  const result = await page.evaluate(() => {
+    const api = window.__REPUBLIC_TEST__;
+    const a = api.seedResident(30, 0), b = api.seedResident(29, 0);
+    api.setResident(a, { gender: 'Мужской' });
+    api.setResident(b, { gender: 'Женский' });
+    api.updateRelationships(1440);
+    return { a: api.resident(a), b: api.resident(b), couple: api.coupleInfo(a) };
+  });
+  assert.equal(result.a.partnerId, undefined);
+  assert.equal(result.couple.formedAt, 360);
+  assert.equal(result.b.apartmentId, result.a.apartmentId);
+});
+
+test('пара не формируется между жителем и несовершеннолетним ребёнком в его квартире', async () => {
+  await page.goto(baseUrl + '?test=1');
+  const result = await page.evaluate(() => {
+    const api = window.__REPUBLIC_TEST__;
+    const parent = api.seedResident(30, 0), child = api.seedResident(17, 0);
+    api.setResident(parent, { gender: 'Мужской' });
+    api.setResident(child, { gender: 'Женский', parentA: parent });
+    api.updateRelationships(2000);
+    return api.coupleInfo(parent);
+  });
+  assert.equal(result, null);
+});
+
+test('пара официально регистрирует брак после срока помолвки', async () => {
+  await page.goto(baseUrl + '?test=1');
+  const result = await page.evaluate(() => {
+    const api = window.__REPUBLIC_TEST__;
+    const a = api.seedResident(30, 0), b = api.seedResident(29, 0);
+    api.marry(a, b);
+    api.setGameMinutes(1800);
+    api.processMarriages();
+    return api.coupleInfo(a);
+  });
+  assert.equal(result.marriedAt, 1800);
 });
 
 test('совершеннолетний ребёнок переезжает в отдельную свободную квартиру', async () => {
