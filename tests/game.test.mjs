@@ -125,6 +125,7 @@ const bridge = [
       for (let i = 0; i < years; i++) {
         day++; gameMinutes = 360;
         agePopulation(1);
+        for (const resident of people) if (resident.age >= 18) resident.cash = Math.max(resident.cash || 0, 1000);
         const waiting = people.filter(p => p.waitingForHousing).length;
         for (let h = 0; h < Math.ceil(waiting / 8); h++) {
           const id = 10000 + day * 100 + h;
