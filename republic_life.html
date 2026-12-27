@@ -226,11 +226,14 @@ function healthLabel(hp){return hp>=76?'Здоров':hp>=51?'Ослаблен':
 function workEfficiency(p){const hp=p.hp??100;return hp<=10?0:hp<=25?.5:hp<=50?.75:1}
 function syncDemographicYear(){if(demographicYear!==day){demographicYear=day;demographicYearBirths=0;demographicYearDeaths=0}}
 function updateStats(){syncDemographicYear();el('treasury').textContent=money(finance.treasury);el('clock').textContent=timeText();el('day').textContent=day;el('population').textContent=String(people.length);const avgHealth=people.length?people.reduce((sum,p)=>sum+(Number(p.hp??100)||0),0)/people.length:null;const avgHunger=people.length?people.reduce((sum,p)=>sum+(Number(p.hunger??100)||0),0)/people.length:null;el('avgHealth').textContent=avgHealth===null?'—':avgHealth.toFixed(1);el('avgHunger').textContent=avgHunger===null?'—':avgHunger.toFixed(1)}
+let grassPattern=null;
+const grassTexture=new Image();
+grassTexture.onload=()=>{grassPattern=ctx.createPattern(grassTexture,'repeat');if(grassPattern&&grassPattern.setTransform&&typeof DOMMatrix!=='undefined')grassPattern.setTransform(new DOMMatrix().scale(.22));draw()};
+grassTexture.src='grass_texture.svg?v=1';
 function drawGroundTile(px,py,s,x,y){
- const tone=(x+y)%2?'#777b68':'#727763';
- ctx.fillStyle=tone;ctx.fillRect(px,py,s,s);
- ctx.fillStyle='rgba(220,213,177,.035)';ctx.fillRect(px+2*zoom,py+2*zoom,s-4*zoom,s-4*zoom);
- ctx.strokeStyle='rgba(48,55,43,.22)';ctx.lineWidth=Math.max(.5,.8*zoom);ctx.strokeRect(px,py,s,s);
+ ctx.fillStyle=grassPattern||'#65784a';ctx.fillRect(px,py,s,s);
+ ctx.fillStyle='rgba(203,196,139,.045)';ctx.fillRect(px+1*zoom,py+1*zoom,s-2*zoom,s-2*zoom);
+ ctx.strokeStyle='rgba(39,52,31,.12)';ctx.lineWidth=Math.max(.45,.65*zoom);ctx.strokeRect(px,py,s,s);
 }
 function drawRoadTile(px,py,s,x,y){
  const z=zoom, pad=2*z;
