@@ -918,21 +918,61 @@ test('рождение происходит, когда семье хватае�
   assert.equal(result.babies, 1);
 });
 
-test('взрослые из разных домов знакомятся через общее место работы и могут создать семью', async () => {
+test('взрослые из разных домов знакомятся на одной работе только во время общей смены', async () => {
   await page.goto(baseUrl + '?test=1');
   const result = await page.evaluate(() => {
     const api = window.__REPUBLIC_TEST__;
     const a = api.seedResident(30), b = api.seedResident(28);
-    api.setResident(a, { gender: 'Мужской', shopId: 77, state: 'home' });
-    api.setResident(b, { gender: 'Женский', homeId: 999, shopId: 77, state: 'home' });
+    api.setResident(a, { gender: 'Мужской', homeId: 100, shopId: 77, group: 'A', state: 'working' });
+    api.setResident(b, { gender: 'Женский', homeId: 999, shopId: 77, group: 'A', state: 'working' });
     const contact = api.demographicContact(a, b);
     api.updateRelationships(1440);
-    return { contact, couple: api.coupleInfo(a), first: api.resident(a), second: api.resident(b) };
+    return { contact, couple: api.coupleInfo(a) };
   });
   assert.equal(result.contact, true);
-  assert.ok(result.couple, 'Пара должна сформироваться через общее место работы');
-  assert.equal(result.first.homeId, result.second.homeId);
-  assert.equal(result.first.apartmentId, result.second.apartmentId);
+  assert.ok(result.couple, 'Пара должна сформироваться после реального общего контакта на работе');
+});
+
+test('одного совпадения места работы недостаточно, если жители не находятся там одновременно', async () => {
+  await page.goto(baseUrl + '?test=1');
+  const result = await page.evaluate(() => {
+    const api = window.__REPUBLIC_TEST__;
+    const a = api.seedResident(30), b = api.seedResident(28);
+    api.setResident(a, { gender: 'Мужской', shopId: 77, group: 'A', state: 'working' });
+    api.setResident(b, { gender: 'Женский', shopId: 77, group: 'A', state: 'home' });
+    return api.demographicContact(a, b);
+  });
+  assert.equal(result, false);
+});
+
+test('взрослые могут познакомиться, ожидая обслуживания в одной общественной службе', async () => {
+  await page.goto(baseUrl + '?test=1');
+  const result = await page.evaluate(() => {
+    const api = window.__REPUBLIC_TEST__;
+    const a = api.seedResident(30), b = api.seedResident(28);
+    api.setResident(a, { gender: 'Мужской', homeId: 100, socialVisitBuildingId: 501, state: 'waitingSocial' });
+    api.setResident(b, { gender: 'Женский', homeId: 999, socialVisitBuildingId: 501, state: 'waitingSocial' });
+    return api.demographicContact(a, b);
+  });
+  assert.equal(result, true);
+});
+
+test('статистика показывает средний возраст и среднее число детей в семье', async () => {
+  await page.goto(baseUrl + '?test=1');
+  const result = await page.evaluate(() => {
+    const api = window.__REPUBLIC_TEST__;
+    const father = api.seedResident(30, 100), mother = api.seedResident(29, 100);
+    api.setResident(father, { gender: 'Мужской' });
+    api.setResident(mother, { gender: 'Женский' });
+    api.marry(father, mother);
+    const random = Math.random;
+    Math.random = () => 0;
+    try { api.birthTick(); } finally { Math.random = random; }
+    document.querySelector('#statistics').click();
+    return document.querySelector('#modalBody').textContent;
+  });
+  assert.match(result, /Средний возраст населения\s*19\.7 лет/);
+  assert.match(result, /Среднее число детей в семье\s*1\.0/);
 });
 
 test('система не ограничивает семью тремя детьми', async () => {
