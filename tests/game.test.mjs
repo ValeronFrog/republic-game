@@ -36,7 +36,7 @@ const bridge = [
     marry: (personA, personB) => couples.push({ personA, personB, formedDay: day, formedAt: absoluteGameMinutes(), marriedAt: 0, desiredChildren: 1, birthPlanVersion: 2, nextBirthAt: absoluteGameMinutes() }),
     resident: id => {
       const p = people.find(person => person.id === id);
-      return p ? { id: p.id, age: p.age, cash: p.cash, hunger: p.hunger, hungerClock: p.hungerClock, hp: p.hp, homeId: p.homeId, apartmentId: p.apartmentId, state: p.state } : null;
+      return p ? { id: p.id, age: p.age, cash: p.cash, hunger: p.hunger, hungerClock: p.hungerClock, hp: p.hp, shoppingPending: p.shoppingPending, homeId: p.homeId, apartmentId: p.apartmentId, state: p.state } : null;
     },
     setResident: (id, patch) => { const p = people.find(person => person.id === id); if (p) Object.assign(p, patch); },
     population: () => people.length,
