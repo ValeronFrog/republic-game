@@ -66,10 +66,10 @@ function tryCohabitCouple(c){
  const a=people.find(p=>p.id===c.personA),b=people.find(p=>p.id===c.personB);if(!a||!b)return false;
  if(a.homeId===b.homeId&&a.apartmentId===b.apartmentId){c.housingStatus='cohabiting';delete a.waitingForHousing;delete b.waitingForHousing;return true}
  refreshApartmentOccupancy();
- const ha=buildingById(houses,a.homeId),hb=buildingById(houses,b.homeId);
- if(ha&&ha.apartments.some(x=>x.id===a.apartmentId)){moveResidentToApartment(b,ha,ha.apartments.find(x=>x.id===a.apartmentId));c.housingStatus='cohabiting';refreshApartmentOccupancy();delete a.waitingForHousing;delete b.waitingForHousing;return true}
- if(hb&&hb.apartments.some(x=>x.id===b.apartmentId)){moveResidentToApartment(a,hb,hb.apartments.find(x=>x.id===b.apartmentId));c.housingStatus='cohabiting';refreshApartmentOccupancy();delete a.waitingForHousing;delete b.waitingForHousing;return true}
- const target=houses.find(h=>h&&freeApartmentOf(h));
+ const ha=buildingById(houses,a.homeId),hb=buildingById(houses,b.homeId),freeA=ha&&freeApartmentOf(ha),freeB=hb&&freeApartmentOf(hb);
+ if(freeA){moveResidentToApartment(b,ha,ha.apartments.find(x=>x.id===a.apartmentId)||freeA);c.housingStatus='cohabiting';refreshApartmentOccupancy();delete a.waitingForHousing;delete b.waitingForHousing;return true}
+ if(freeB){moveResidentToApartment(a,hb,hb.apartments.find(x=>x.id===b.apartmentId)||freeB);c.housingStatus='cohabiting';refreshApartmentOccupancy();delete a.waitingForHousing;delete b.waitingForHousing;return true}
+ const target=houses.find(h=>h&&h!==ha&&h!==hb&&freeApartmentOf(h));
  if(target){const apartment=freeApartmentOf(target);moveResidentToApartment(a,target,apartment);moveResidentToApartment(b,target,apartment);c.housingStatus='cohabiting';refreshApartmentOccupancy();delete a.waitingForHousing;delete b.waitingForHousing;return true}
  c.housingStatus='waiting';a.waitingForHousing=true;b.waitingForHousing=true;return false;
 }
