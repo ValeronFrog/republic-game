@@ -225,7 +225,7 @@ function eatAndHunger(minutes){
   if((p.hp??100)<=10&&p.state==='working'&&!p.depotId){p.state='toHome';p.workMinutes=0;p.shiftStarted=false;p.shiftEndAt=null;send(p,false)}
   if(p.shoppingPending&&p.state==='home')startShopping(p);
  }
- for(const child of people){if(child.age>=18||child.hunger>50)continue;const parentIds=[child.parentA,child.parentB].filter(Boolean),parent=parentIds.map(id=>people.find(p=>p.id===id)).find(p=>p&&p.homeId===child.homeId&&p.state==='home'&&p.cash>=1);if(parent)startShopping(parent,child.id)}
+ for(const child of people){if(child.age>=18||child.hunger>50)continue;const parentIds=[child.parentA,child.parentB].filter(Boolean),parent=parentIds.map(id=>people.find(p=>p.id===id)).find(p=>p&&p.homeId===child.homeId&&p.state==='home'&&familyCash(p)>=2*familyMembers(p).length);if(parent)startShopping(parent,child.id)}
  for(const p of people)if((p.hp??100)<=0)recordDeath(p,'Истощение от голода');
  people=people.filter(p=>(p.hp??100)>0);
 }
