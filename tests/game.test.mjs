@@ -121,6 +121,7 @@ const bridge = [
       return ids;
     },
     simulateDemographicYears: years => {
+      let maxCouples = couples.length, maxAdults = people.filter(p => p.age >= 18).length;
       for (let i = 0; i < years; i++) {
         day++; gameMinutes = 360;
         agePopulation(1);
@@ -133,10 +134,12 @@ const bridge = [
         updateRelationships(1440);
         processMarriages();
         processBirths();
+        maxCouples = Math.max(maxCouples, couples.length);
+        maxAdults = Math.max(maxAdults, people.filter(p => p.age >= 18).length);
         cleanupCouples();
         refreshApartmentOccupancy();
       }
-      return { day, population: people.length, births: demographicBirths, deaths: demographicDeaths, couples: couples.length, adults: people.filter(p => p.age >= 18).length, waiting: people.filter(p => p.waitingForHousing).length,
+      return { day, population: people.length, births: demographicBirths, deaths: demographicDeaths, couples: couples.length, maxCouples, adults: people.filter(p => p.age >= 18).length, maxAdults, waiting: people.filter(p => p.waitingForHousing).length,
         invalidAges: people.filter(p => !Number.isFinite(p.age) || p.age < 0).length,
         brokenPartners: people.filter(p => p.partnerId && !people.some(q => q.id === p.partnerId && q.partnerId === p.id)).length,
         invalidCouples: couples.filter(c => !people.some(p => p.id === c.personA) || !people.some(p => p.id === c.personB)).length };
