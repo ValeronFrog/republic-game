@@ -99,6 +99,7 @@ const bridge = [
     },
     moveAdultChildrenOut: () => moveAdultChildrenOut(),
     updateRelationships: minutes => updateRelationships(minutes),
+    demographicContact: (a, b) => shareSocialContact(people.find(p => p.id === a), people.find(p => p.id === b)),
     processMarriages: () => processMarriages(),
     coupleInfo: id => { const c = couples.find(item => item.personA === id || item.personB === id); return c ? { marriedAt: c.marriedAt, formedAt: c.formedAt } : null; },
     agePopulation: years => agePopulation(years),
@@ -868,4 +869,40 @@ test('рождение происходит, когда семье хватае�
   });
   assert.equal(result.population, 3);
   assert.equal(result.babies, 1);
+});
+
+test('взрослые из разных домов знакомятся через общее место работы и могут создать семью', async () => {
+  await page.goto(baseUrl + '?test=1');
+  const result = await page.evaluate(() => {
+    const api = window.__REPUBLIC_TEST__;
+    const a = api.seedResident(30), b = api.seedResident(28);
+    api.setResident(a, { gender: 'Мужской', shopId: 77, state: 'home' });
+    api.setResident(b, { gender: 'Женский', homeId: 999, shopId: 77, state: 'home' });
+    const contact = api.demographicContact(a, b);
+    api.updateRelationships(1440);
+    return { contact, couple: api.coupleInfo(a), first: api.resident(a), second: api.resident(b) };
+  });
+  assert.equal(result.contact, true);
+  assert.ok(result.couple, 'Пара должна сформироваться через общее место работы');
+  assert.equal(result.first.homeId, result.second.homeId);
+  assert.equal(result.first.apartmentId, result.second.apartmentId);
+});
+
+test('система не ограничивает семью тремя детьми', async () => {
+  await page.goto(baseUrl + '?test=1');
+  const result = await page.evaluate(() => {
+    const api = window.__REPUBLIC_TEST__;
+    const father = api.seedResident(30, 100), mother = api.seedResident(29, 100);
+    api.setResident(father, { gender: 'Мужской' });
+    api.setResident(mother, { gender: 'Женский' });
+    api.marry(father, mother);
+    for (let i = 0; i < 4; i++) {
+      const due = api.birthInfo(father).nextBirthAt;
+      api.setGameMinutes(due);
+      api.birthTick();
+    }
+    return { population: api.population(), babies: api.babyCount(), births: api.birthInfo(father) };
+  });
+  assert.equal(result.population, 6);
+  assert.equal(result.babies, 4);
 });
