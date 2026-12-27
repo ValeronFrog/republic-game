@@ -227,13 +227,31 @@ function workEfficiency(p){const hp=p.hp??100;return hp<=10?0:hp<=25?.5:hp<=50?.
 function syncDemographicYear(){if(demographicYear!==day){demographicYear=day;demographicYearBirths=0;demographicYearDeaths=0}}
 function updateStats(){syncDemographicYear();el('treasury').textContent=money(finance.treasury);el('clock').textContent=timeText();el('day').textContent=day;el('population').textContent=String(people.length);const avgHealth=people.length?people.reduce((sum,p)=>sum+(Number(p.hp??100)||0),0)/people.length:null;const avgHunger=people.length?people.reduce((sum,p)=>sum+(Number(p.hunger??100)||0),0)/people.length:null;el('avgHealth').textContent=avgHealth===null?'—':avgHealth.toFixed(1);el('avgHunger').textContent=avgHunger===null?'—':avgHunger.toFixed(1)}
 let grassPattern=null;
-const grassTexture=new Image();
-grassTexture.onload=()=>{grassPattern=ctx.createPattern(grassTexture,'repeat');if(grassPattern&&grassPattern.setTransform&&typeof DOMMatrix!=='undefined')grassPattern.setTransform(new DOMMatrix().scale(.22));draw()};
-grassTexture.src='grass_texture.svg?v=1';
+function makeGrassPattern(){
+ const size=256, tile=document.createElement('canvas');tile.width=size;tile.height=size;
+ const g=tile.getContext('2d'), img=g.createImageData(size,size);
+ let seed=73129;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+ for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+  const n=(rnd()-.5)*25, wave=Math.sin(x*.055+Math.sin(y*.04)*2)*3+Math.cos(y*.07)*3, i=(y*size+x)*4;
+  img.data[i]=79+n+wave;img.data[i+1]=104+n+wave;img.data[i+2]=53+n*.45;img.data[i+3]=255;
+ }
+ g.putImageData(img,0,0);
+ const colors=['#82914d','#657c3d','#405c30','#9b9852','#536d37','#748747'];
+ for(let i=0;i<5200;i++){
+  const x=rnd()*size,y=rnd()*size,len=2+rnd()*7,dx=(rnd()-.5)*2;
+  g.strokeStyle=colors[(rnd()*colors.length)|0];g.globalAlpha=.22+rnd()*.35;g.lineWidth=.45+rnd()*.8;
+  g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+dx-1,y-len*.55,x+dx,y-len);g.stroke();
+ }
+ g.globalAlpha=1;
+ return g.createPattern(tile,'repeat');
+}
+grassPattern=makeGrassPattern();
 function drawGroundTile(px,py,s,x,y){
- ctx.fillStyle=grassPattern||'#65784a';ctx.fillRect(px,py,s,s);
- ctx.fillStyle='rgba(203,196,139,.045)';ctx.fillRect(px+1*zoom,py+1*zoom,s-2*zoom,s-2*zoom);
- ctx.strokeStyle='rgba(39,52,31,.12)';ctx.lineWidth=Math.max(.45,.65*zoom);ctx.strokeRect(px,py,s,s);
+ ctx.fillStyle='#536b3b';ctx.fillRect(px,py,s,s);
+ if(grassPattern){
+  ctx.save();ctx.translate(px,py);ctx.scale(.34,.34);ctx.fillStyle=grassPattern;ctx.fillRect(0,0,s/.34,s/.34);ctx.restore();
+ }
+ ctx.strokeStyle='rgba(35,49,29,.055)';ctx.lineWidth=Math.max(.35,.5*zoom);ctx.strokeRect(px,py,s,s);
 }
 function drawRoadTile(px,py,s,x,y){
  const z=zoom, pad=2*z;
