@@ -29,7 +29,7 @@ const bridge = [
   '    factoryCells: (x, y) => [grid[y][x], grid[y][x + 1], grid[y + 1][x], grid[y + 1][x + 1]],',
   '    status: () => el("status").textContent',
   '  });'
-].join('\\n');
+].join('\n');
 const injectionPoint = /\n\}\)\(\);\s*\n<\/script>/;
 assert.match(source, injectionPoint, 'Expected game initialization boundary was not found');
 
