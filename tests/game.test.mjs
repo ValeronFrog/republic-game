@@ -27,7 +27,23 @@ const bridge = [
   '    },',
   '    demolish: (x, y) => demolishAt(x, y),',
   '    factoryCells: (x, y) => [grid[y][x], grid[y][x + 1], grid[y + 1][x], grid[y + 1][x + 1]],',
-  `    seedFactoryWorker: (workerCash = 0, factoryCash = 10, progress = 143) => {
+  `    seedLogisticsScenario: (shopCash = 8, availableFood = 5) => {
+      const factory = { id: 9300, x: 6, y: 7, type: "factory", name: "Тестовая фабрика", cash: 0, debt: 0, revenue: 0, expenses: 0 };
+      const depot = { id: 9301, x: 2, y: 8, name: "Тестовый автопарк", cash: 0, debt: 0, revenue: 0, expenses: 0, vehicles: [createVehicle(2, 8)] };
+      factories.push(factory); depots.push(depot);
+      const shop = shops.find(item => item.id === 2);
+      shop.cash = shopCash; shop.stock = 0;
+      for (const [x,y] of [[3,8],[4,8],[5,8],[5,7],[5,6],[6,6],[7,6],[8,6],[8,5]]) grid[y][x] = "road";
+      grid[7][6] = "factory"; grid[7][7] = "factory"; grid[8][6] = "factory"; grid[8][7] = "factory";
+      foodStock = availableFood;
+      const driver = createPerson(houses[0], houses[0].apartments[4], 30);
+      driver.depotId = depot.id; driver.depotGroup = "A"; driver.state = "working";
+      return { driverId: driver.id, factoryId: factory.id, depotId: depot.id, shopId: shop.id };
+    },
+    updateDepots: minutes => updateDepots(minutes),
+    depotInfo: id => { const d = depots.find(item => item.id === id); return d ? { cash: d.cash, revenue: d.revenue, vehicles: d.vehicles.map(v => ({ state: v.state, cargo: v.cargo, pendingCredit: v.pendingCredit })) } : null; },
+    shopInfo: id => { const s = shops.find(item => item.id === id); return s ? { cash: s.cash, stock: s.stock, expenses: s.expenses, revenue: s.revenue } : null; },
+    seedFactoryWorker: (workerCash = 0, factoryCash = 10, progress = 143) => {
       const factory = { id: 9100, x: 6, y: 7, name: "Тестовая фабрика", cash: factoryCash, debt: 0, expenses: 0, revenue: 0, workersPerShift: 1 };
       factories.push(factory);
       const person = createPerson(houses[0], houses[0].apartments[1], 30);
@@ -51,6 +67,7 @@ const bridge = [
       return { workerId: worker.id, visitorId: visitor.id };
     },
     processSocialServices: minutes => processSocialServices(minutes),
+    
     socialPaidDay: id => people.find(person => person.id === id)?.socialPaidDay ?? null,
     seedParentChild: () => {
       const parent = createPerson(houses[0], houses[0].apartments[0], 40);
@@ -483,6 +500,64 @@ test('отказ в кредите не создаёт долг и не выпл
   assert.equal(result.company.debt, 0);
   assert.equal(result.treasury, 1000);
   assert.equal(result.credit.active, null);
+});
+
+test('автопарк доставляет еду с фабрики в магазин и распределяет оплату поставки', async () => {
+  await page.goto(baseUrl + '?test=1');
+  const result = await page.evaluate(() => {
+    const api = window.__REPUBLIC_TEST__;
+    const ids = api.seedLogisticsScenario(8, 5);
+    api.updateDepots(1);
+    api.updateDepots(100);
+    api.updateDepots(100);
+    const delivered = { shop: api.shopInfo(ids.shopId), factory: api.factoryInfo(ids.factoryId), depot: api.depotInfo(ids.depotId), foodStock: api.foodStock() };
+    api.updateDepots(100);
+    return { delivered, depotAfterReturn: api.depotInfo(ids.depotId) };
+  });
+  assert.equal(result.delivered.shop.stock, 5);
+  assert.equal(result.delivered.shop.cash, 0);
+  assert.equal(result.delivered.shop.expenses, 8);
+  assert.equal(result.delivered.factory.cash, 6);
+  assert.equal(result.delivered.depot.cash, 2);
+  assert.equal(result.delivered.foodStock, 0);
+  assert.equal(result.depotAfterReturn.vehicles[0].state, 'parked');
+  assert.equal(result.depotAfterReturn.vehicles[0].cargo, 0);
+});
+
+test('если магазину не хватает денег на поставку, автопарк ожидает решения по кредиту', async () => {
+  await page.goto(baseUrl + '?test=1');
+  const result = await page.evaluate(() => {
+    const api = window.__REPUBLIC_TEST__;
+    const ids = api.seedLogisticsScenario(0, 5);
+    api.updateDepots(1);
+    api.updateDepots(100);
+    api.updateDepots(100);
+    return { credit: api.creditInfo(), shop: api.shopInfo(ids.shopId), depot: api.depotInfo(ids.depotId) };
+  });
+  assert.equal(result.credit.active.kind, 'supply');
+  assert.equal(result.credit.active.amount, 8);
+  assert.equal(result.depot.vehicles[0].state, 'awaitingCredit');
+  assert.equal(result.shop.stock, 0);
+});
+
+test('одобрение кредита на поставку завершает доставку и учитывает долги предприятий', async () => {
+  await page.goto(baseUrl + '?test=1');
+  const result = await page.evaluate(() => {
+    const api = window.__REPUBLIC_TEST__;
+    const ids = api.seedLogisticsScenario(0, 5);
+    api.updateDepots(1);
+    api.updateDepots(100);
+    api.updateDepots(100);
+    api.resolveCredit(true);
+    return { shop: api.shopInfo(ids.shopId), factory: api.factoryInfo(ids.factoryId), depot: api.depotInfo(ids.depotId), treasury: api.treasury() };
+  });
+  assert.equal(result.shop.stock, 5);
+  assert.equal(result.shop.cash, 0);
+  assert.equal(result.shop.expenses, 8);
+  assert.equal(result.shop.debt, undefined);
+  assert.equal(result.factory.cash, 6);
+  assert.equal(result.depot.cash, 2);
+  assert.equal(result.treasury, 992);
 });
 
 test('совершеннолетний ребёнок переезжает в отдельную свободную квартиру', async () => {
