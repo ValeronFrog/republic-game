@@ -113,7 +113,7 @@ const bridge = [
     marry: (personA, personB) => couples.push({ personA, personB, formedDay: day, formedAt: absoluteGameMinutes(), marriedAt: 0, desiredChildren: 1, birthPlanVersion: 2, nextBirthAt: absoluteGameMinutes() }),
     resident: id => {
       const p = people.find(person => person.id === id);
-      return p ? { id: p.id, age: p.age, cash: p.cash, hunger: p.hunger, hungerClock: p.hungerClock, hp: p.hp, shoppingPending: p.shoppingPending, homeId: p.homeId, apartmentId: p.apartmentId, state: p.state } : null;
+      return p ? { id: p.id, age: p.age, cash: p.cash, partnerId: p.partnerId, parentA: p.parentA, parentB: p.parentB, hunger: p.hunger, hungerClock: p.hungerClock, hp: p.hp, shoppingPending: p.shoppingPending, homeId: p.homeId, apartmentId: p.apartmentId, state: p.state } : null;
     },
     setResident: (id, patch) => { const p = people.find(person => person.id === id); if (p) Object.assign(p, patch); },
     population: () => people.length,
@@ -748,7 +748,8 @@ test('совершеннолетние независимые жители фо�
     api.updateRelationships(1440);
     return { a: api.resident(a), b: api.resident(b), couple: api.coupleInfo(a) };
   });
-  assert.equal(result.a.partnerId, undefined);
+  assert.equal(result.a.partnerId, result.b.id);
+  assert.equal(result.b.partnerId, result.a.id);
   assert.equal(result.couple.formedAt, 360);
   assert.equal(result.b.apartmentId, result.a.apartmentId);
 });
