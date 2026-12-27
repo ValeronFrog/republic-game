@@ -55,6 +55,8 @@ const bridge = [
     setFoodStock: value => { foodStock = value; },
     foodStock: () => foodStock,
     factoryInfo: id => { const f = factories.find(item => item.id === id); return f ? { cash: f.cash, expenses: f.expenses, revenue: f.revenue, debt: f.debt } : null; },
+    setFactoryFinance: (id, cash, debt) => { const f = factories.find(item => item.id === id); if (f) { f.cash = cash; f.debt = debt; } },
+    repayCompanyLoans: () => repayCompanyLoans(),
     payWorker: (id, amount) => { const p = people.find(person => person.id === id); return p ? payWorker(p, amount) : 0; },
     
     creditInfo: () => ({ active: activeCreditRequest ? { kind: activeCreditRequest.kind, amount: activeCreditRequest.amount, companyId: activeCreditRequest.companyId } : null, queued: creditRequests.length, paused }),
@@ -68,6 +70,7 @@ const bridge = [
       return { workerId: worker.id, visitorId: visitor.id };
     },
     processSocialServices: minutes => processSocialServices(minutes),
+    
     
     socialPaidDay: id => people.find(person => person.id === id)?.socialPaidDay ?? null,
     seedEducationScenario: age => {
@@ -685,6 +688,51 @@ test('активный запрос кредита на поставку и со
   assert.equal(restored.depot.vehicles[0].state, 'awaitingCredit');
   assert.equal(restored.depot.vehicles[0].pendingCredit, true);
   assert.equal(restored.shop.stock, 0);
+});
+
+test('предприятие погашает 20 процентов долга из доступной кассы', async () => {
+  await page.goto(baseUrl + '?test=1');
+  const result = await page.evaluate(() => {
+    const api = window.__REPUBLIC_TEST__;
+    api.seedFactoryWorker(0, 100, 0);
+    api.setFactoryFinance(9100, 100, 50);
+    api.repayCompanyLoans();
+    return { company: api.factoryInfo(9100), treasury: api.treasury() };
+  });
+  assert.equal(result.company.cash, 80);
+  assert.equal(result.company.debt, 30);
+  assert.equal(result.treasury, 1020);
+});
+
+test('покупка еды направляет часть оставшихся денег на погашение личного займа', async () => {
+  await page.goto(baseUrl + '?test=1');
+  const result = await page.evaluate(() => {
+    const api = window.__REPUBLIC_TEST__;
+    const id = api.seedResident(30, 10);
+    api.setShopStock(2, 1);
+    api.setResident(id, { hunger: 40, loanDue: 4 });
+    api.startShopping(id);
+    api.movePeople(100);
+    return { resident: api.resident(id), treasury: api.treasury(), shopCash: api.shopCash(2) };
+  });
+  assert.equal(result.resident.cash, 6);
+  assert.equal(result.treasury, 1002);
+  assert.equal(result.shopCash, 2);
+});
+
+test('житель умирает от истощения при достижении нулевого здоровья', async () => {
+  await page.goto(baseUrl + '?test=1');
+  const result = await page.evaluate(() => {
+    const api = window.__REPUBLIC_TEST__;
+    const id = api.seedResident(30, 9);
+    api.setResident(id, { hunger: 0, hp: 1, hpClock: 1439 });
+    api.hungerTick(1);
+    return { resident: api.resident(id), population: api.population(), treasury: api.treasury(), deaths: api.deathCount() };
+  });
+  assert.equal(result.resident, null);
+  assert.equal(result.population, 0);
+  assert.equal(result.treasury, 1009);
+  assert.equal(result.deaths, 1);
 });
 
 test('совершеннолетний ребёнок переезжает в отдельную свободную квартиру', async () => {
