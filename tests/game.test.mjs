@@ -136,7 +136,7 @@ const bridge = [
         cleanupCouples();
         refreshApartmentOccupancy();
       }
-      return { day, population: people.length, births: demographicBirths, deaths: demographicDeaths,
+      return { day, population: people.length, births: demographicBirths, deaths: demographicDeaths, couples: couples.length, adults: people.filter(p => p.age >= 18).length, waiting: people.filter(p => p.waitingForHousing).length,
         invalidAges: people.filter(p => !Number.isFinite(p.age) || p.age < 0).length,
         brokenPartners: people.filter(p => p.partnerId && !people.some(q => q.id === p.partnerId && q.partnerId === p.id)).length,
         invalidCouples: couples.filter(c => !people.some(p => p.id === c.personA) || !people.some(p => p.id === c.personB)).length };
