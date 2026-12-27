@@ -41,6 +41,7 @@ const bridge = [
       return { driverId: driver.id, factoryId: factory.id, depotId: depot.id, shopId: shop.id };
     },
     updateDepots: minutes => updateDepots(minutes),
+    
     depotInfo: id => { const d = depots.find(item => item.id === id); return d ? { cash: d.cash, revenue: d.revenue, vehicles: d.vehicles.map(v => ({ state: v.state, cargo: v.cargo, pendingCredit: v.pendingCredit })) } : null; },
     shopInfo: id => { const s = shops.find(item => item.id === id); return s ? { cash: s.cash, stock: s.stock, expenses: s.expenses, revenue: s.revenue, debt: s.debt } : null; },
     seedFactoryWorker: (workerCash = 0, factoryCash = 10, progress = 143) => {
@@ -69,6 +70,24 @@ const bridge = [
     processSocialServices: minutes => processSocialServices(minutes),
     
     socialPaidDay: id => people.find(person => person.id === id)?.socialPaidDay ?? null,
+    seedEducationScenario: age => {
+      const school = { id: 9400, x: 10, y: 4, name: "Тестовая школа" };
+      schools.push(school); grid[4][10] = "school";
+      for (const [x,y] of [[9,4],[8,4],[8,5]]) grid[y][x] = "road";
+      const child = createPerson(houses[0], houses[0].apartments[5], age);
+      return { childId: child.id, schoolId: school.id };
+    },
+    setGameMinutes: minutes => { gameMinutes = minutes; },
+    updateEducationVisits: minutes => updateEducationVisits(minutes),
+    educationInfo: id => { const p = people.find(person => person.id === id); return p ? { state: p.educationState, buildingId: p.educationBuildingId, attendedDay: p.eduAttendedDay, educationDay: p.educationDay } : null; },
+    seedParentYoungChild: () => {
+      const parent = createPerson(houses[0], houses[0].apartments[6], 35);
+      const child = createPerson(houses[0], houses[0].apartments[6], 5);
+      child.parentA = parent.id;
+      return { parentId: parent.id, childId: child.id };
+    },
+    refreshChildcareCaregivers: () => refreshChildcareCaregivers(),
+    caregiverInfo: id => { const p = people.find(person => person.id === id); return p ? { job: p.job, state: p.state, caregiverChildIds: p.caregiverChildIds || [], shopId: p.shopId, factoryId: p.factoryId, depotId: p.depotId } : null; },
     seedParentChild: () => {
       const parent = createPerson(houses[0], houses[0].apartments[0], 40);
       const child = createPerson(houses[0], houses[0].apartments[0], 18);
@@ -558,6 +577,45 @@ test('одобрение кредита на поставку завершает
   assert.equal(result.factory.cash, 6);
   assert.equal(result.depot.cash, 2);
   assert.equal(result.treasury, 992);
+});
+
+test('школьник посещает школу в учебное время и возвращается домой после занятий', async () => {
+  await page.goto(baseUrl + '?test=1');
+  const result = await page.evaluate(() => {
+    const api = window.__REPUBLIC_TEST__;
+    const ids = api.seedEducationScenario(10);
+    api.setGameMinutes(480);
+    api.updateEducationVisits(1);
+    const going = api.educationInfo(ids.childId);
+    api.updateEducationVisits(5);
+    const atSchool = api.educationInfo(ids.childId);
+    api.setGameMinutes(960);
+    api.updateEducationVisits(1);
+    const returning = api.educationInfo(ids.childId);
+    api.updateEducationVisits(5);
+    return { going, atSchool, returning, home: api.educationInfo(ids.childId) };
+  });
+  assert.equal(result.going.state, 'toEducation');
+  assert.equal(result.atSchool.state, 'atEducation');
+  assert.equal(result.atSchool.attendedDay, 1);
+  assert.equal(result.returning.state, 'toHome');
+  assert.equal(result.home.state, null);
+});
+
+test('родитель без места в детском саду назначается ухаживающим за маленьким ребёнком', async () => {
+  await page.goto(baseUrl + '?test=1');
+  const result = await page.evaluate(() => {
+    const api = window.__REPUBLIC_TEST__;
+    const ids = api.seedParentYoungChild();
+    api.refreshChildcareCaregivers();
+    return api.caregiverInfo(ids.parentId);
+  });
+  assert.equal(result.job, 'Уход за ребёнком');
+  assert.equal(result.state, 'home');
+  assert.equal(result.caregiverChildIds.length, 1);
+  assert.equal(result.shopId, null);
+  assert.equal(result.factoryId, null);
+  assert.equal(result.depotId, null);
 });
 
 test('совершеннолетний ребёнок переезжает в отдельную свободную квартиру', async () => {
