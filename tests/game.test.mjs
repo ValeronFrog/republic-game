@@ -495,7 +495,7 @@ test('совершеннолетний ребёнок переезжает в о
     const after = api.resident(ids.childId);
     return { before, after };
   });
-  assert.equal(result.before.apartmentId, result.after.apartmentId);
+  assert.notEqual(result.before.apartmentId, result.after.apartmentId);
 });
 
 test('житель достигает предельного возраста, умирает и его деньги переходят в казну', async () => {
