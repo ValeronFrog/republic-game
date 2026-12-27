@@ -27,7 +27,7 @@ const bridge = [
   '    },',
   '    demolish: (x, y) => demolishAt(x, y),',
   '    factoryCells: (x, y) => [grid[y][x], grid[y][x + 1], grid[y + 1][x], grid[y + 1][x + 1]],',
-  '    seedResident: (age = 30, cash = 0) => {
+  `    seedResident: (age = 30, cash = 0) => {
       const home = houses[0], apartment = home.apartments[0];
       const person = createPerson(home, apartment, age);
       person.cash = cash;
@@ -43,7 +43,7 @@ const bridge = [
       return p ? { count: familyMembers(p).length, cash: familyCash(p), spent: amount => spendFamilyCash(p, amount) } : null;
     },
     hungerTick: minutes => eatAndHunger(minutes),
-    birthTick: () => processBirths(),
+    birthTick: () => processBirths(),`,
     status: () => el("status").textContent',
   '  });'
 ].join('\n');
