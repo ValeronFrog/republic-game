@@ -587,12 +587,12 @@ test('школьник посещает школу в учебное время 
     api.setGameMinutes(480);
     api.updateEducationVisits(1);
     const going = api.educationInfo(ids.childId);
-    api.updateEducationVisits(10);
+    api.updateEducationVisits(100);
     const atSchool = api.educationInfo(ids.childId);
     api.setGameMinutes(960);
     api.updateEducationVisits(1);
     const returning = api.educationInfo(ids.childId);
-    api.updateEducationVisits(10);
+    api.updateEducationVisits(100);
     return { going, atSchool, returning, home: api.educationInfo(ids.childId) };
   });
   assert.equal(result.going.state, 'toEducation');
