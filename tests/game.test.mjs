@@ -48,6 +48,10 @@ const bridge = [
     },
     hungerTick: minutes => eatAndHunger(minutes),
     birthTick: () => processBirths(),
+    setShopStock: (id, stock) => { const shop = shops.find(item => item.id === id); if (shop) shop.stock = stock; },
+    shopStock: id => shops.find(item => item.id === id)?.stock ?? null,
+    killResident: id => { const p = people.find(person => person.id === id); if (p) recordDeath(p, 'Тестовая смерть'); return p ? p.cash : null; },
+    treasury: () => finance.treasury,
     status: () => el("status").textContent,`,
   '  });'
 ].join('\n');
@@ -205,6 +209,34 @@ test('рождение откладывается на сутки, если се
   });
   assert.equal(result.population, 2);
   assert.equal(result.nextBirthAt, result.dueAt + 1440);
+});
+
+test('при сытости 50 житель начинает поход за едой, если магазин доступен', async () => {
+  await page.goto(baseUrl + '?test=1');
+  const result = await page.evaluate(() => {
+    const api = window.__REPUBLIC_TEST__;
+    const id = api.seedResident(30, 10);
+    api.setShopStock(2, 1);
+    api.setResident(id, { hunger: 50, shoppingPending: false });
+    api.hungerTick(0);
+    return { resident: api.resident(id), stock: api.shopStock(2) };
+  });
+  assert.equal(result.resident.shoppingPending, true);
+  assert.equal(result.resident.state, 'shoppingToShop');
+  assert.equal(result.stock, 1, 'Товар списывается только после прибытия в магазин');
+});
+
+test('деньги умершего жителя перечисляются в казну', async () => {
+  await page.goto(baseUrl + '?test=1');
+  const result = await page.evaluate(() => {
+    const api = window.__REPUBLIC_TEST__;
+    const id = api.seedResident(30, 17);
+    const returnedCash = api.killResident(id);
+    return { returnedCash, residentCash: api.resident(id).cash, treasury: api.treasury() };
+  });
+  assert.equal(result.returnedCash, 0);
+  assert.equal(result.residentCash, 0);
+  assert.equal(result.treasury, 1017);
 });
 
 test('рождение происходит, когда семье хватает денег на суточный резерв еды', async () => {
