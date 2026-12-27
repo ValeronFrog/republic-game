@@ -46,6 +46,8 @@ const bridge = [
       const p = people.find(person => person.id === id);
       return p ? { count: familyMembers(p).length, cash: familyCash(p), spent: amount => spendFamilyCash(p, amount) } : null;
     },
+    startShopping: id => { const p = people.find(person => person.id === id); return p ? startShopping(p) : false; },
+    movePeople: minutes => updatePeople(minutes),
     hungerTick: minutes => eatAndHunger(minutes),
     birthTick: () => processBirths(),
     setShopStock: (id, stock) => { const shop = shops.find(item => item.id === id); if (shop) shop.stock = stock; },
@@ -224,6 +226,35 @@ test('при сытости 50 житель начинает поход за е�
   assert.equal(result.resident.shoppingPending, true);
   assert.equal(result.resident.state, 'shoppingToShop');
   assert.equal(result.stock, 1, 'Товар списывается только после прибытия в магазин');
+});
+
+test('покупка еды списывает товар и деньги, восстанавливает сытость и возвращает жителя домой', async () => {
+  await page.goto(baseUrl + '?test=1');
+  const result = await page.evaluate(() => {
+    const api = window.__REPUBLIC_TEST__;
+    const id = api.seedResident(30, 10);
+    api.setShopStock(2, 1);
+    api.setResident(id, { hunger: 40, shoppingPending: true });
+    const started = api.startShopping(id);
+    api.movePeople(100);
+    const afterPurchase = { resident: api.resident(id), stock: api.shopStock(2) };
+    api.movePeople(100);
+    return {
+      started,
+      afterPurchase,
+      resident: api.resident(id),
+      stock: api.shopStock(2),
+      shopCash: api.shopCash(2)
+    };
+  });
+  assert.equal(result.started, true);
+  assert.equal(result.afterPurchase.stock, 0, 'Одна единица еды должна быть списана со склада');
+  assert.equal(result.afterPurchase.resident.cash, 8, 'С жителя должна быть списана стоимость еды');
+  assert.equal(result.afterPurchase.resident.hunger, 90, 'Сытость должна вырасти на 50 пунктов');
+  assert.equal(result.stock, 0);
+  assert.equal(result.shopCash, 2, 'Деньги должны поступить в кассу магазина');
+  assert.equal(result.resident.state, 'home', 'После покупки житель должен вернуться домой');
+  assert.equal(result.resident.hunger, 90);
 });
 
 test('деньги умершего жителя перечисляются в казну', async () => {
