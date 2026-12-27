@@ -111,6 +111,7 @@ const bridge = [
       return person.id;
     },
     marry: (personA, personB) => couples.push({ personA, personB, formedDay: day, formedAt: absoluteGameMinutes(), marriedAt: 0, desiredChildren: 1, birthPlanVersion: 2, nextBirthAt: absoluteGameMinutes() }),
+    engage: (personA, personB) => couples.push({ personA, personB, formedDay: day, formedAt: absoluteGameMinutes(), marriedAt: null }),
     resident: id => {
       const p = people.find(person => person.id === id);
       return p ? { id: p.id, age: p.age, cash: p.cash, partnerId: p.partnerId, parentA: p.parentA, parentB: p.parentB, hunger: p.hunger, hungerClock: p.hungerClock, hp: p.hp, shoppingPending: p.shoppingPending, homeId: p.homeId, apartmentId: p.apartmentId, state: p.state } : null;
@@ -772,7 +773,7 @@ test('пара официально регистрирует брак после
   const result = await page.evaluate(() => {
     const api = window.__REPUBLIC_TEST__;
     const a = api.seedResident(30, 0), b = api.seedResident(29, 0);
-    api.marry(a, b);
+    api.engage(a, b);
     api.setGameMinutes(1800);
     api.processMarriages();
     return api.coupleInfo(a);
