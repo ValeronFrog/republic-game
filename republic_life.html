@@ -184,6 +184,8 @@ function processBirths(){
    c.nextBirthAt=reference+(lastBirthAt===null?1440+Math.floor(Math.random()*1441):1440+Math.floor(Math.random()*1441));
   }
   if(now<c.nextBirthAt)continue;
+  const household=familyMembers(mother),foodReserve=2*(household.length+1);
+  if(familyCash(mother)<foodReserve){c.nextBirthAt=now+1440;continue;}
   const home=buildingById(houses,mother.homeId),apartment=home&&(home.apartments||[]).find(x=>x.id===mother.apartmentId);
   if(!home||!apartment)continue;
   const baby=createPerson(home,apartment,0);
