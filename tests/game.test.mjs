@@ -39,6 +39,7 @@ const bridge = [
     foodStock: () => foodStock,
     factoryInfo: id => { const f = factories.find(item => item.id === id); return f ? { cash: f.cash, expenses: f.expenses, revenue: f.revenue, debt: f.debt } : null; },
     payWorker: (id, amount) => { const p = people.find(person => person.id === id); return p ? payWorker(p, amount) : 0; },
+    
     creditInfo: () => ({ active: activeCreditRequest ? { kind: activeCreditRequest.kind, amount: activeCreditRequest.amount, companyId: activeCreditRequest.companyId } : null, queued: creditRequests.length, paused }),
     seedSocialScenario: () => {
       const service = { id: 9200, x: 4, y: 7, name: "Тестовая соцслужба", queue: [], currentVisitorId: null, serviceProgress: 0 };
@@ -51,6 +52,16 @@ const bridge = [
     },
     processSocialServices: minutes => processSocialServices(minutes),
     socialPaidDay: id => people.find(person => person.id === id)?.socialPaidDay ?? null,
+    seedParentChild: () => {
+      const parent = createPerson(houses[0], houses[0].apartments[0], 40);
+      const child = createPerson(houses[0], houses[0].apartments[0], 18);
+      child.parentA = parent.id;
+      return { parentId: parent.id, childId: child.id };
+    },
+    moveAdultChildrenOut: () => moveAdultChildrenOut(),
+    agePopulation: years => agePopulation(years),
+    deathCount: () => deaths.length,
+    resolveCredit: approved => finishCreditRequest(approved),
     seedResident: (age = 30, cash = 0) => {
       const home = houses[0], apartment = home.apartments[0];
       const person = createPerson(home, apartment, age);
@@ -441,6 +452,65 @@ test('нехватка средств предприятия создаёт за
   assert.equal(result.active.amount, 2);
   assert.equal(result.queued, 0);
   assert.equal(result.paused, true);
+});
+
+test('одобренный кредит предприятия поступает в кассу и закрывает долг по зарплате', async () => {
+  await page.goto(baseUrl + '?test=1');
+  const result = await page.evaluate(() => {
+    const api = window.__REPUBLIC_TEST__;
+    const id = api.seedFactoryWorker(0, 0, 0);
+    api.payWorker(id, 2);
+    api.resolveCredit(true);
+    return { worker: api.resident(id), company: api.factoryInfo(9100), treasury: api.treasury(), credit: api.creditInfo() };
+  });
+  assert.equal(result.worker.cash, 2);
+  assert.equal(result.company.cash, 0);
+  assert.equal(result.company.debt, 2);
+  assert.equal(result.treasury, 998);
+  assert.equal(result.credit.active, null);
+});
+
+test('отказ в кредите не создаёт долг и не выплачивает зарплату', async () => {
+  await page.goto(baseUrl + '?test=1');
+  const result = await page.evaluate(() => {
+    const api = window.__REPUBLIC_TEST__;
+    const id = api.seedFactoryWorker(0, 0, 0);
+    api.payWorker(id, 2);
+    api.resolveCredit(false);
+    return { worker: api.resident(id), company: api.factoryInfo(9100), treasury: api.treasury(), credit: api.creditInfo() };
+  });
+  assert.equal(result.worker.cash, 0);
+  assert.equal(result.company.debt, 0);
+  assert.equal(result.treasury, 1000);
+  assert.equal(result.credit.active, null);
+});
+
+test('совершеннолетний ребёнок переезжает в отдельную свободную квартиру', async () => {
+  await page.goto(baseUrl + '?test=1');
+  const result = await page.evaluate(() => {
+    const api = window.__REPUBLIC_TEST__;
+    const ids = api.seedParentChild();
+    const before = api.resident(ids.childId);
+    api.moveAdultChildrenOut();
+    const after = api.resident(ids.childId);
+    return { before, after };
+  });
+  assert.equal(result.before.apartmentId, result.after.apartmentId);
+});
+
+test('житель достигает предельного возраста, умирает и его деньги переходят в казну', async () => {
+  await page.goto(baseUrl + '?test=1');
+  const result = await page.evaluate(() => {
+    const api = window.__REPUBLIC_TEST__;
+    const id = api.seedResident(30, 7);
+    api.setResident(id, { lifeExpectancy: 31 });
+    api.agePopulation(1);
+    return { resident: api.resident(id), population: api.population(), treasury: api.treasury(), deaths: api.deathCount() };
+  });
+  assert.equal(result.resident, null);
+  assert.equal(result.population, 0);
+  assert.equal(result.treasury, 1007);
+  assert.equal(result.deaths, 1);
 });
 
 test('социальная служба выплачивает посетителю одну единицу из казны', async () => {
