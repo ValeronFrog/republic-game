@@ -550,6 +550,26 @@ test('автопарк доставляет еду с фабрики в мага
   assert.equal(result.depotAfterReturn.vehicles[0].cargo, 0);
 });
 
+test('излишек еды возвращается на склад, если в магазине не хватает места для всей партии', async () => {
+  await page.goto(baseUrl + '?test=1');
+  const result = await page.evaluate(() => {
+    const api = window.__REPUBLIC_TEST__;
+    const ids = api.seedLogisticsScenario(8, 5);
+    api.setShopStock(ids.shopId, 18);
+    api.updateDepots(1);
+    api.updateDepots(100);
+    api.updateDepots(100);
+    const afterDelivery = { shop: api.shopInfo(ids.shopId), depot: api.depotInfo(ids.depotId), foodStock: api.foodStock() };
+    api.updateDepots(100);
+    return { afterDelivery, afterReturn: { depot: api.depotInfo(ids.depotId), foodStock: api.foodStock() } };
+  });
+  assert.equal(result.afterDelivery.shop.stock, 20);
+  assert.equal(result.afterDelivery.depot.vehicles[0].cargo, 3);
+  assert.equal(result.afterReturn.depot.vehicles[0].cargo, 0);
+  assert.equal(result.afterReturn.depot.vehicles[0].state, 'parked');
+  assert.equal(result.afterReturn.foodStock, 3);
+});
+
 test('если магазину не хватает денег на поставку, автопарк ожидает решения по кредиту', async () => {
   await page.goto(baseUrl + '?test=1');
   const result = await page.evaluate(() => {
