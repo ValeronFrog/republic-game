@@ -100,6 +100,41 @@ const bridge = [
     moveAdultChildrenOut: () => moveAdultChildrenOut(),
     updateRelationships: minutes => updateRelationships(minutes),
     demographicContact: (a, b) => shareSocialContact(people.find(p => p.id === a), people.find(p => p.id === b)),
+    seedDemographicScenario: () => {
+      const ids = [];
+      for (let h = 0; h < 4; h++) {
+        const home = { id: 8000 + h, x: 2 + h, y: 2, name: 'Тестовый дом ' + h, apartments: makeApartments(8000 + h) };
+        houses.push(home);
+        for (let pair = 0; pair < 2; pair++) {
+          const apartment = home.apartments[pair];
+          const father = createPerson(home, apartment, 30);
+          const mother = createPerson(home, apartment, 28);
+          father.gender = 'Мужской'; mother.gender = 'Женский';
+          father.cash = 10000; mother.cash = 10000;
+          father.lifeExpectancy = 95; mother.lifeExpectancy = 93;
+          father.partnerId = mother.id; mother.partnerId = father.id;
+          couples.push({ id: nextCoupleId++, personA: father.id, personB: mother.id, formedDay: day, formedAt: absoluteGameMinutes(), marriedAt: 0, nextBirthAt: absoluteGameMinutes(), housingStatus: 'cohabiting' });
+          ids.push(father.id, mother.id);
+        }
+      }
+      refreshApartmentOccupancy();
+      return ids;
+    },
+    simulateDemographicYears: years => {
+      for (let i = 0; i < years; i++) {
+        day++; gameMinutes = 360;
+        agePopulation(1);
+        updateRelationships(1440);
+        processMarriages();
+        processBirths();
+        cleanupCouples();
+        refreshApartmentOccupancy();
+      }
+      return { day, population: people.length, births: demographicBirths, deaths: demographicDeaths,
+        invalidAges: people.filter(p => !Number.isFinite(p.age) || p.age < 0).length,
+        brokenPartners: people.filter(p => p.partnerId && !people.some(q => q.id === p.partnerId && q.partnerId === p.id)).length,
+        invalidCouples: couples.filter(c => !people.some(p => p.id === c.personA) || !people.some(p => p.id === c.personB)).length };
+    },
     processMarriages: () => processMarriages(),
     coupleInfo: id => { const c = couples.find(item => item.personA === id || item.personB === id); return c ? { marriedAt: c.marriedAt, formedAt: c.formedAt } : null; },
     agePopulation: years => agePopulation(years),
@@ -905,4 +940,19 @@ test('система не ограничивает семью тремя дет�
   });
   assert.equal(result.population, 6);
   assert.equal(result.babies, 4);
+});
+
+test('демографическая модель выдерживает 200 игровых лет без повреждения связей и возрастов', async () => {
+  await page.goto(baseUrl + '?test=1');
+  const result = await page.evaluate(() => {
+    const api = window.__REPUBLIC_TEST__;
+    api.seedDemographicScenario();
+    return api.simulateDemographicYears(200);
+  });
+  assert.equal(result.day, 201);
+  assert.ok(result.births > 0, 'За длительный прогон должны происходить рождения');
+  assert.ok(result.deaths > 0, 'За длительный прогон должна работать естественная смертность');
+  assert.equal(result.invalidAges, 0);
+  assert.equal(result.brokenPartners, 0);
+  assert.equal(result.invalidCouples, 0);
 });
