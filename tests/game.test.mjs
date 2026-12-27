@@ -43,8 +43,8 @@ const bridge = [
       return p ? { count: familyMembers(p).length, cash: familyCash(p), spent: amount => spendFamilyCash(p, amount) } : null;
     },
     hungerTick: minutes => eatAndHunger(minutes),
-    birthTick: () => processBirths(),`,
-    status: () => el("status").textContent',
+    birthTick: () => processBirths(),
+    status: () => el("status").textContent,`,
   '  });'
 ].join('\n');
 const injectionPoint = /\n\}\)\(\);\s*\n<\/script>/;
