@@ -27,7 +27,31 @@ const bridge = [
   '    },',
   '    demolish: (x, y) => demolishAt(x, y),',
   '    factoryCells: (x, y) => [grid[y][x], grid[y][x + 1], grid[y + 1][x], grid[y + 1][x + 1]],',
-  `    seedResident: (age = 30, cash = 0) => {
+  `    seedFactoryWorker: (workerCash = 0, factoryCash = 10, progress = 143) => {
+      const factory = { id: 9100, x: 6, y: 7, name: "Тестовая фабрика", cash: factoryCash, debt: 0, expenses: 0, revenue: 0, workersPerShift: 1 };
+      factories.push(factory);
+      const person = createPerson(houses[0], houses[0].apartments[1], 30);
+      person.cash = workerCash; person.factoryId = factory.id; person.factoryGroup = "A";
+      person.state = "working"; person.foodProductionProgress = progress;
+      return person.id;
+    },
+    setFoodStock: value => { foodStock = value; },
+    foodStock: () => foodStock,
+    factoryInfo: id => { const f = factories.find(item => item.id === id); return f ? { cash: f.cash, expenses: f.expenses, revenue: f.revenue, debt: f.debt } : null; },
+    payWorker: (id, amount) => { const p = people.find(person => person.id === id); return p ? payWorker(p, amount) : 0; },
+    creditInfo: () => ({ active: activeCreditRequest ? { kind: activeCreditRequest.kind, amount: activeCreditRequest.amount, companyId: activeCreditRequest.companyId } : null, queued: creditRequests.length, paused }),
+    seedSocialScenario: () => {
+      const service = { id: 9200, x: 4, y: 7, name: "Тестовая соцслужба", queue: [], currentVisitorId: null, serviceProgress: 0 };
+      socialServices.push(service);
+      const worker = createPerson(houses[0], houses[0].apartments[2], 30);
+      worker.socialId = service.id; worker.socialGroup = "A"; worker.state = "working";
+      const visitor = createPerson(houses[0], houses[0].apartments[3], 30);
+      visitor.state = "waitingSocial"; service.queue.push(visitor.id);
+      return { workerId: worker.id, visitorId: visitor.id };
+    },
+    processSocialServices: minutes => processSocialServices(minutes),
+    socialPaidDay: id => people.find(person => person.id === id)?.socialPaidDay ?? null,
+    seedResident: (age = 30, cash = 0) => {
       const home = houses[0], apartment = home.apartments[0];
       const person = createPerson(home, apartment, age);
       person.cash = cash;
@@ -57,7 +81,8 @@ const bridge = [
     shopCash: id => shops.find(item => item.id === id)?.cash ?? 0,
     killResident: id => { const p = people.find(person => person.id === id); if (p) recordDeath(p, 'Тестовая смерть'); return p ? p.cash : null; },
     treasury: () => finance.treasury,
-    status: () => el("status").textContent,`,
+    status: () => el("status").textContent,
+    `,
   '  });'
 ].join('\n');
 const injectionPoint = /\n\}\)\(\);\s*\n<\/script>/;
@@ -363,6 +388,71 @@ test('если магазин исчезает во время похода, ж�
   assert.equal(result.resident.cash, 10);
   assert.equal(result.resident.hunger, 40);
   assert.equal(result.shopCount, 0);
+});
+
+test('фабрика производит одну единицу еды при достижении 144 минут прогресса', async () => {
+  await page.goto(baseUrl + '?test=1');
+  const result = await page.evaluate(() => {
+    const api = window.__REPUBLIC_TEST__;
+    const id = api.seedFactoryWorker(0, 10, 143);
+    api.movePeople(1);
+    return { stock: api.foodStock(), worker: api.resident(id) };
+  });
+  assert.equal(result.stock, 1);
+});
+
+test('производство не увеличивает запас еды выше установленного лимита', async () => {
+  await page.goto(baseUrl + '?test=1');
+  const result = await page.evaluate(() => {
+    const api = window.__REPUBLIC_TEST__;
+    api.setFoodStock(150);
+    api.seedFactoryWorker(0, 10, 143);
+    api.movePeople(1);
+    return api.foodStock();
+  });
+  assert.equal(result, 150);
+});
+
+test('предприятие выплачивает зарплату и учитывает расходы', async () => {
+  await page.goto(baseUrl + '?test=1');
+  const result = await page.evaluate(() => {
+    const api = window.__REPUBLIC_TEST__;
+    const id = api.seedFactoryWorker(0, 10, 0);
+    const paid = api.payWorker(id, 2);
+    return { paid, worker: api.resident(id), company: api.factoryInfo(9100) };
+  });
+  assert.equal(result.paid, 2);
+  assert.equal(result.worker.cash, 2);
+  assert.equal(result.company.cash, 8);
+  assert.equal(result.company.expenses, 2);
+});
+
+test('нехватка средств предприятия создаёт запрос кредита и ставит игру на паузу', async () => {
+  await page.goto(baseUrl + '?test=1');
+  const result = await page.evaluate(() => {
+    const api = window.__REPUBLIC_TEST__;
+    const id = api.seedFactoryWorker(0, 0, 0);
+    api.payWorker(id, 2);
+    return api.creditInfo();
+  });
+  assert.equal(result.active.kind, 'payroll');
+  assert.equal(result.active.amount, 2);
+  assert.equal(result.queued, 0);
+  assert.equal(result.paused, true);
+});
+
+test('социальная служба выплачивает посетителю одну единицу из казны', async () => {
+  await page.goto(baseUrl + '?test=1');
+  const result = await page.evaluate(() => {
+    const api = window.__REPUBLIC_TEST__;
+    const ids = api.seedSocialScenario();
+    api.processSocialServices(20);
+    return { visitor: api.resident(ids.visitorId), treasury: api.treasury(), paidDay: api.socialPaidDay(ids.visitorId) };
+  });
+  assert.equal(result.visitor.cash, 1);
+  assert.equal(result.visitor.state, 'home');
+  assert.equal(result.treasury, 999);
+  assert.equal(result.paidDay, 1);
 });
 
 test('деньги умершего жителя перечисляются в казну', async () => {
