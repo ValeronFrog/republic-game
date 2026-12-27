@@ -283,6 +283,39 @@ function drawBuilding(x,y,wTiles,hTiles,kind,label){
   depot:{wall:'#aaa58e',front:'#777b70',side:'#5e655d',roof:'#59615a',roofLight:'#7b8171',trim:'#d1c9ad',window:'#8da19a'}
  };
  const c=palettes[kind]||palettes.factory;
+ if(kind==='house'){
+  const bw=s*.84,bh=s*.66,depth=Math.max(4,5.5*z);
+  const bx=px+(s-bw)/2,by=py+(s-bh)/2-depth*.35;
+  // Compact Soviet-era residential house: plaster facade, masonry base and pitched roof.
+  ctx.fillStyle='rgba(24,29,23,.34)';ctx.beginPath();ctx.ellipse(bx+bw*.52,by+bh*.96+depth,bw*.59,bh*.19,0,0,Math.PI*2);ctx.fill();
+  ctx.fillStyle='#4c4d43';ctx.fillRect(bx+1*z,by+bh-depth*.1,bw+depth*.55,depth+2*z);
+  // Right gable wall creates the pseudo-isometric volume.
+  ctx.fillStyle='#746d5d';ctx.beginPath();ctx.moveTo(bx+bw,by+depth);ctx.lineTo(bx+bw+depth*.58,by+depth*.55);ctx.lineTo(bx+bw+depth*.58,by+bh-depth*.05);ctx.lineTo(bx+bw,by+bh);ctx.closePath();ctx.fill();
+  // Main plaster facade and darker foundation course.
+  ctx.fillStyle='#a99d80';ctx.fillRect(bx,by+depth,bw,bh-depth);
+  ctx.fillStyle='#817760';ctx.fillRect(bx,by+bh*.82,bw,Math.max(2*z,3*z));
+  ctx.fillStyle='#d0c3a2';ctx.fillRect(bx+2*z,by+depth+2*z,bw-4*z,bh*.64);
+  // Pitched red-brown roof with a visible ridge and eaves.
+  ctx.fillStyle='#563e34';ctx.beginPath();ctx.moveTo(bx-depth*.7,by+depth);ctx.lineTo(bx+bw*.5,by-depth*.72);ctx.lineTo(bx+bw+depth*.7,by+depth);ctx.lineTo(bx+bw,by+depth*1.45);ctx.lineTo(bx,by+depth*1.45);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#80513f';ctx.beginPath();ctx.moveTo(bx-depth*.7,by+depth);ctx.lineTo(bx+bw*.5,by-depth*.72);ctx.lineTo(bx+bw*.5,by+depth*1.45);ctx.lineTo(bx,by+depth*1.45);ctx.closePath();ctx.fill();
+  ctx.strokeStyle='rgba(226,190,151,.42)';ctx.lineWidth=Math.max(.7,z);ctx.beginPath();ctx.moveTo(bx-depth*.7,by+depth);ctx.lineTo(bx+bw*.5,by-depth*.72);ctx.lineTo(bx+bw+depth*.7,by+depth);ctx.stroke();
+  // Two framed windows with central mullions.
+  for(const t of [.27,.72]){
+   const wx=bx+bw*t,wy=by+depth+bh*.29,ww=6.5*z,wh=8*z;
+   ctx.fillStyle='#514d42';ctx.fillRect(wx-ww/2-1.2*z,wy-1.2*z,ww+2.4*z,wh+2.4*z);
+   ctx.fillStyle='#8fa5a1';ctx.fillRect(wx-ww/2,wy,ww,wh);
+   ctx.fillStyle='rgba(235,235,211,.55)';ctx.fillRect(wx-.5*z,wy,.9*z,wh);
+   ctx.fillRect(wx-ww/2,wy+wh*.48,ww,.8*z);
+  }
+  // Entrance, small canopy and two-step stoop.
+  const doorX=bx+bw*.46,doorY=by+depth+bh*.52,doorW=bw*.15,doorH=bh*.3;
+  ctx.fillStyle='#4c4338';ctx.fillRect(doorX,doorY,doorW,doorH);
+  ctx.fillStyle='#b8a77e';ctx.fillRect(doorX+doorW*.72,doorY+doorH*.5,1.1*z,1.1*z);
+  ctx.fillStyle='#665a47';ctx.fillRect(doorX-2*z,doorY-2*z,doorW+4*z,2*z);
+  ctx.fillStyle='#8c826c';ctx.fillRect(doorX-3*z,by+bh*.82,doorW+6*z,2*z);
+  if(zoom>=.78){ctx.font=`${Math.max(7,8*zoom)}px Arial`;ctx.textAlign='center';ctx.textBaseline='top';ctx.fillStyle='rgba(28,31,25,.8)';ctx.fillText(label||'',px+s/2,py+s-2*z)}
+  return;
+ }
  const bw=wTiles*s*.82,bh=hTiles*s*.78,depth=Math.max(4,7*z);
  const bx=px+(wTiles*s-bw)/2,by=py+(hTiles*s-bh)/2-depth*.25;
  // Ground shadow and foundation.
