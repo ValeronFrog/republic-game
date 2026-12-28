@@ -72,18 +72,27 @@ function drawRoadTile(px,py,s,x,y){
  const z=zoom;
  const roadAt=(xx,yy)=>yy>=0&&yy<rows&&xx>=0&&xx<cols&&grid[yy][xx]==='road';
  const left=roadAt(x-1,y),right=roadAt(x+1,y),up=roadAt(x,y-1),down=roadAt(x,y+1);
- ctx.fillStyle='#55584f';ctx.fillRect(px,py,s,s);
- ctx.fillStyle='rgba(255,255,255,.035)';ctx.fillRect(px,py,s,s*.22);
- ctx.fillStyle='rgba(20,24,21,.055)';ctx.fillRect(px,py+s*.78,s,s*.22);
+ const cx=px+s/2,cy=py+s/2,half=s/2;
+ ctx.fillStyle='#55584f';
+ ctx.fillRect(cx-half,cy-half,s,s);
+ if(left)ctx.fillRect(px,cy-half,half,s);
+ if(right)ctx.fillRect(cx,cy-half,half,s);
+ if(up)ctx.fillRect(cx-half,py,s,half);
+ if(down)ctx.fillRect(cx-half,cy,s,half);
+ ctx.fillStyle='rgba(255,255,255,.035)';ctx.fillRect(cx-half,cy-half,s,s*.22);
+ ctx.fillStyle='rgba(20,24,21,.055)';ctx.fillRect(cx-half,cy+s*.28,s,s*.22);
  const edge=Math.max(1.2,1.8*z);
  ctx.fillStyle='#77796d';
- if(!up)ctx.fillRect(px,py,s,edge);
- if(!down)ctx.fillRect(px,py+s-edge,s,edge);
- if(!left)ctx.fillRect(px,py,edge,s);
- if(!right)ctx.fillRect(px+s-edge,py,edge,s);
- ctx.strokeStyle='rgba(226,220,190,.78)';ctx.lineWidth=Math.max(.9,1.15*z);ctx.setLineDash([6*z,6*z]);ctx.beginPath();
- if(left||right){ctx.lineDashOffset=-(x*s);ctx.moveTo(px,py+s/2);ctx.lineTo(px+s,py+s/2)}
- if(up||down){ctx.lineDashOffset=-(y*s);ctx.moveTo(px+s/2,py);ctx.lineTo(px+s/2,py+s)}
+ if(!up)ctx.fillRect(cx-half,cy-half,s,edge);
+ if(!down)ctx.fillRect(cx-half,cy+half-edge,s,edge);
+ if(!left)ctx.fillRect(cx-half,cy-half,edge,s);
+ if(!right)ctx.fillRect(cx+half-edge,cy-half,edge,s);
+ ctx.strokeStyle='rgba(226,220,190,.78)';ctx.lineWidth=Math.max(.9,1.15*z);
+ ctx.setLineDash([6*z,6*z]);ctx.beginPath();
+ if(left){ctx.moveTo(cx,cy);ctx.lineTo(px,cy)}
+ if(right){ctx.moveTo(cx,cy);ctx.lineTo(px+s,cy)}
+ if(up){ctx.moveTo(cx,cy);ctx.lineTo(cx,py)}
+ if(down){ctx.moveTo(cx,cy);ctx.lineTo(cx,py+s)}
  ctx.stroke();ctx.setLineDash([]);ctx.lineDashOffset=0;
 }
 function drawBuilding(x,y,wTiles,hTiles,kind,label){
