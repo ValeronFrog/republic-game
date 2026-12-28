@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Республика — прототип интерфейса</title>
+<style>
+:root{color-scheme:dark;--bg:#171b1b;--panel:#222827;--panel2:#2b3330;--line:#414b45;--text:#e5e8df;--muted:#a8b1a6;--accent:#b8a477;--green:#718a6c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.4 Arial,sans-serif;overflow:hidden}
+.app{height:100dvh;display:grid;grid-template-rows:58px 1fr 28px}
+.top{display:flex;align-items:center;gap:22px;padding:0 18px;background:#202624;border-bottom:1px solid var(--line)}
+.brand{font-weight:700;letter-spacing:1.5px;color:#d4c39a}.topstat{color:var(--muted)}.topstat b{color:var(--text);margin-left:5px}.spacer{flex:1}
+button{font:inherit;color:inherit;background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:8px 11px;cursor:pointer}button:hover{border-color:var(--accent)}button.active,.primary{background:#586b51;border-color:#819477}
+.main{min-height:0;display:grid;grid-template-columns:205px minmax(0,1fr) 285px}
+.left,.right{background:var(--panel);overflow:auto}.left{border-right:1px solid var(--line);padding:14px 10px}.right{border-left:1px solid var(--line);padding:16px}
+.section-title{font-size:11px;text-transform:uppercase;letter-spacing:1.3px;color:var(--muted);margin:5px 8px 12px}
+details{border:1px solid var(--line);border-radius:5px;margin-bottom:8px;background:#252c29}summary{cursor:pointer;padding:11px 10px;font-weight:600;list-style:none}summary:after{content:'＋';float:right;color:var(--muted)}details[open] summary:after{content:'−'}
+.menu-items{display:grid;gap:5px;padding:0 7px 8px}.menu-items button{text-align:left;background:#303936}.menu-items button.selected{border-color:var(--accent);background:#45483b}
+.center{position:relative;min-width:0;overflow:hidden;background:#69735e}
+.map-head{position:absolute;z-index:2;top:12px;left:14px;background:#202723dd;border:1px solid #87907b;padding:7px 10px;border-radius:4px;color:#edf0e7}
+.world{height:100%;width:100%;position:relative;overflow:auto;background-color:#68745e;background-image:linear-gradient(30deg,#778268 12%,transparent 12.5%,transparent 87%,#778268 87.5%,#778268),linear-gradient(150deg,#778268 12%,transparent 12.5%,transparent 87%,#778268 87.5%,#778268),linear-gradient(30deg,#778268 12%,transparent 12.5%,transparent 87%,#778268 87.5%,#778268),linear-gradient(150deg,#778268 12%,transparent 12.5%,transparent 87%,#778268 87.5%,#778268),linear-gradient(60deg,#829071 25%,transparent 25.5%,transparent 75%,#829071 75%,#829071),linear-gradient(60deg,#829071 25%,transparent 25.5%,transparent 75%,#829071 75%,#829071);background-size:100px 175px;background-position:0 0,0 0,50px 88px,50px 88px,0 0,50px 88px}
+.grid{position:relative;min-width:760px;min-height:620px;width:100%;height:100%;background-image:linear-gradient(#d8dfce13 1px,transparent 1px),linear-gradient(90deg,#d8dfce13 1px,transparent 1px);background-size:48px 48px}
+.road{position:absolute;left:80px;top:300px;width:75%;height:32px;background:#77776c;border:1px solid #aaa99a;transform:rotate(-8deg);box-shadow:0 3px 4px #30352d88}
+.building{position:absolute;width:92px;height:76px;border:0;background:transparent;padding:0;filter:drop-shadow(3px 5px 2px #252a2480)}
+.building .roof{position:absolute;left:9px;top:7px;width:72px;height:53px;background:#b8b2a0;border:2px solid #6c6b5d;transform:skewY(-12deg);box-shadow:inset 0 -8px #8f8b7b}
+.building .wall{position:absolute;left:9px;top:35px;width:72px;height:28px;background:#a49c88;border:2px solid #6c6b5d;transform:skewY(12deg)}
+.building .label{position:absolute;top:66px;left:-15px;width:122px;text-align:center;color:#fff;text-shadow:0 1px 3px #111;font-size:12px}
+.building.selected .roof{outline:3px solid #e6d39c}.building:hover .roof{filter:brightness(1.12)}
+.house1{left:24%;top:26%}.house2{left:55%;top:49%}.factory{left:70%;top:18%}.shop{left:37%;top:65%}
+.building.factory .roof{background:#8c9890}.building.shop .roof{background:#b3a078}
+.placement{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:2px dashed #f0df9e;background:#d7c58c55;width:92px;height:76px;display:none;pointer-events:none}
+.right h2{font-size:17px;margin:2px 0 4px}.muted{color:var(--muted)}.hint{padding:18px 12px;border:1px dashed var(--line);border-radius:5px;color:var(--muted);margin-top:14px}
+.info-block{border-top:1px solid var(--line);padding:12px 0;margin-top:12px}.row{display:flex;justify-content:space-between;gap:10px;padding:5px 0}.row span:first-child{color:var(--muted)}.wide{width:100%;margin-top:8px}.cost{font-size:21px;color:#d7c38f;margin:10px 0}
+.status{background:#202624;border-top:1px solid var(--line);display:flex;align-items:center;padding:0 12px;color:var(--muted);font-size:12px;gap:18px}
+@media(max-width:850px){.main{grid-template-columns:155px minmax(0,1fr) 230px}.left{padding:10px 6px}.right{padding:12px}.top{gap:10px;padding:0 10px;font-size:12px}}
+@media(max-width:620px){body{overflow:auto}.app{height:auto;min-height:100dvh;grid-template-rows:auto 1fr 28px}.top{min-height:54px;flex-wrap:wrap;padding:8px}.main{grid-template-columns:112px minmax(240px,1fr);grid-template-rows:minmax(430px,60vh) auto}.left{grid-row:1;grid-column:1}.center{grid-row:1;grid-column:2}.right{grid-row:2;grid-column:1/3;border-left:0;border-top:1px solid var(--line)}.world{min-width:520px}.section-title{font-size:9px}summary{font-size:12px;padding:9px 5px}.menu-items button{font-size:11px;padding:7px 5px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="top"><div class="brand">РЕСПУБЛИКА</div><div class="topstat">Год:<b>1960</b></div><div class="topstat">Сезон:<b>Весна</b></div><div class="topstat">День:<b>1</b></div><div class="spacer"></div><button id="pause">Ⅱ Пауза</button><button id="speed">×1</button></header>
+<div class="main">
+<aside class="left"><div class="section-title">Управление</div>
+<details open><summary>Строительство</summary><div class="menu-items">
+<button data-build="house">Жилой дом</button><button data-build="shop">Магазин</button><button data-build="factory">Завод</button>
+</div></details>
+<details><summary>Инфраструктура</summary><div class="menu-items"><button data-build="road">Дорога</button><button data-build="power">Электросеть</button></div></details>
+<details><summary>Транспорт</summary><div class="menu-items"><button data-build="depot">Автопарк</button></div></details>
+<details><summary>Государство</summary><div class="menu-items"><button data-build="admin">Администрация</button></div></details>
+</aside>
+<main class="center"><div class="map-head">Игровое поле · масштаб 100%</div><div class="world"><div class="grid" id="grid"><div class="road"></div>
+<button class="building house1 selected" data-object="house1" aria-label="Жилой дом"><span class="roof"></span><span class="wall"></span><span class="label">Жилой дом №1</span></button>
+<button class="building house2" data-object="house2" aria-label="Жилой дом"><span class="roof"></span><span class="wall"></span><span class="label">Жилой дом №2</span></button>
+<button class="building factory" data-object="factory1" aria-label="Завод"><span class="roof"></span><span class="wall"></span><span class="label">Завод</span></button>
+<button class="building shop" data-object="shop1" aria-label="Магазин"><span class="roof"></span><span class="wall"></span><span class="label">Магазин</span></button>
+<div class="placement" id="placement"></div></div></div></main>
+<aside class="right" id="inspector"><div class="section-title">Информация и взаимодействие</div><div id="panel"></div></aside>
+</div>
+<footer class="status"><span>Республика · интерфейсный прототип</span><span id="modeStatus">Режим: обзор</span><span class="spacer"></span><span>Все данные демонстрационные</span></footer>
+</div>
+<script>
+const panel=document.getElementById('panel'),status=document.getElementById('modeStatus'),placement=document.getElementById('placement');
+const objects={
+house1:{type:'Жилой дом',name:'Жилой дом №1',residents:12,capacity:20,free:8,condition:'Хорошее',address:'Центральный район'},
+house2:{type:'Жилой дом',name:'Жилой дом №2',residents:7,capacity:20,free:13,condition:'Хорошее',address:'Центральный район'},
+factory1:{type:'Промышленность',name:'Завод',workers:34,shifts:'Две смены',output:'Продукция не назначена',condition:'Не работает',address:'Промышленная зона'},
+shop1:{type:'Торговля',name:'Магазин',workers:3,stock:14,capacity:20,condition:'Работает',address:'Центральный район'}
+};
+const buildData={
+house:{name:'Жилой дом',desc:'Предназначен для размещения жителей. Вместимость зависит от проекта здания.',cost:1200,requirements:'Свободный участок'},
+shop:{name:'Магазин',desc:'Обеспечивает жителей товарами. Для работы нужны сотрудники и поставки.',cost:850,requirements:'Подъездная дорога'},
+factory:{name:'Завод',desc:'Производственное здание. Выпускает продукцию при наличии работников и ресурсов.',cost:2400,requirements:'Подъездная дорога'},
+road:{name:'Дорога',desc:'Соединяет здания и обеспечивает транспортный доступ.',cost:40,requirements:'Свободная трасса'},
+power:{name:'Электросеть',desc:'Линия передачи электроэнергии.',cost:25,requirements:'Подключение к источнику питания'},
+depot:{name:'Автопарк',desc:'Место базирования и обслуживания транспорта.',cost:1100,requirements:'Подъездная дорога'},
+admin:{name:'Администрация',desc:'Здание управления республикой.',cost:1600,requirements:'Свободный участок'}
+};
+let selected='house1',buildMode=null,paused=true,speed=1;
+function showObject(id){selected=id;buildMode=null;placement.style.display='none';document.querySelectorAll('.building').forEach(el=>el.classList.toggle('selected',el.dataset.object===id));document.querySelectorAll('[data-build]').forEach(el=>el.classList.remove('selected'));const o=objects[id];if(!o)return;let rows=Object.entries(o).filter(([k])=>k!=='name'&&k!=='type').map(([k,v])=>'<div class="row"><span>'+({residents:'Жителей',capacity:'Вместимость',free:'Свободно мест',condition:'Состояние',address:'Расположение',workers:'Работников',shifts:'График',output:'Выпуск',stock:'Запас товаров'}[k]||k)+'</span><b>'+v+'</b></div>').join('');panel.innerHTML='<div class="muted">'+o.type+'</div><h2>'+o.name+'</h2><div class="info-block">'+rows+'</div><div class="info-block"><b>Действия</b><button class="wide">Открыть управление</button><button class="wide">Переименовать</button></div>';status.textContent='Выбран объект: '+o.name}
+function showBuild(type){buildMode=type;selected=null;document.querySelectorAll('.building').forEach(el=>el.classList.remove('selected'));document.querySelectorAll('[data-build]').forEach(el=>el.classList.toggle('selected',el.dataset.build===type));const b=buildData[type];panel.innerHTML='<div class="muted">Режим строительства</div><h2>'+b.name+'</h2><p class="muted">'+b.desc+'</p><div class="info-block"><b>Параметры проекта</b><div class="row"><span>Стоимость</span><b>'+b.cost.toLocaleString('ru-RU')+' ₽</b></div><div class="row"><span>Требования</span><b>'+b.requirements+'</b></div></div><div class="cost">'+b.cost.toLocaleString('ru-RU')+' ₽</div><button class="wide primary" id="placeMode">Выбрать место на карте</button><button class="wide" id="cancelBuild">Отмена</button>';status.textContent='Режим: выбор места — '+b.name;document.getElementById('placeMode').onclick=()=>{placement.style.display='block';status.textContent='Укажите место на игровом поле (демо)'};document.getElementById('cancelBuild').onclick=()=>showObject('house1')}
+document.querySelectorAll('.building').forEach(el=>el.addEventListener('click',()=>{if(buildMode){status.textContent='Сначала завершите или отмените строительство';return}showObject(el.dataset.object)}));
+document.querySelectorAll('[data-build]').forEach(el=>el.addEventListener('click',()=>showBuild(el.dataset.build)));
+document.getElementById('grid').addEventListener('click',e=>{if(buildMode&&placement.style.display==='block'&&!e.target.closest('.building')){status.textContent='Место выбрано. Размещение зданий будет подключено на следующем этапе.'}});
+document.getElementById('pause').onclick=e=>{paused=!paused;e.currentTarget.textContent=paused?'Ⅱ Пауза':'▶ Продолжить'};
+document.getElementById('speed').onclick=e=>{speed=speed===1?2:speed===2?3:1;e.currentTarget.textContent='×'+speed};
+showObject('house1');
+</script>
+</body></html>
